@@ -1,0 +1,339 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,subcaption,booktabs,array}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+
+% Images can be at the project root or in fig/
+% Upload the logos as logo_insa.png and logo_n7.png (a box is shown until then)
+\graphicspath{{./}{fig/}}
+
+\newcommand{\todo}[1]{\textcolor{red}{[To be completed: #1]}}
+\newcommand{\tbc}{\textcolor{red}{[TBC]}}
+% Logo with a fallback box if the file is not uploaded yet
+\newcommand{\logo}[2]{\IfFileExists{#1}{\includegraphics[height=1.8cm]{#1}}{\fbox{\parbox[c][1.6cm][c]{3.5cm}{\centering #2}}}}
+
+\begin{document}
+
+% ====================================================================== Title page
+\begin{titlepage}
+\centering
+\logo{logo_insa.png}{INSA Toulouse logo}\hfill\logo{logo_n7.png}{N7 logo}\\[3cm]
+
+{\Large Academic year 2026--2027}\\[0.3cm]
+{\large Time Series Analysis -- 5ModIA Department}\\[2cm]
+
+\rule{\linewidth}{0.6pt}\\[0.4cm]
+{\huge\bfseries Forecasting time series:\\[0.2cm] from ARMA to GARCH models}\\[0.3cm]
+\rule{\linewidth}{0.6pt}\\[2cm]
+
+{\large Saad Benjelloun \quad Sami Chaquir \quad Mathys Thiramany}\\[1cm]
+{\large Tutor: Lorick Huang}\\[\fill]
+
+{\large December 2026}
+\end{titlepage}
+
+% ====================================================================== Front matter
+\pagenumbering{roman}
+\setcounter{page}{2}
+
+\tableofcontents
+\clearpage
+
+\listoffigures
+\listoftables
+
+\section*{List of acronyms}
+\begin{tabular}{@{}ll@{}}
+ACF & Autocorrelation function\\
+ADF & Augmented Dickey-Fuller (test)\\
+AIC & Akaike information criterion\\
+AR & Autoregressive (model)\\
+ARCH & Autoregressive conditional heteroscedasticity\\
+ARIMA & Autoregressive integrated moving average\\
+ARMA & Autoregressive moving average\\
+BIC & Bayesian information criterion\\
+CI & Confidence interval\\
+GARCH & Generalised autoregressive conditional heteroscedasticity\\
+MA & Moving average (model)\\
+MAE & Mean absolute error\\
+PACF & Partial autocorrelation function\\
+RMSE & Root mean square error\\
+VIX & CBOE Volatility Index\\
+\end{tabular}
+
+\section*{List of symbols}
+\begin{tabular}{@{}ll@{}}
+$X_t$ & Value of the series at time $t$\\
+$P_t$, $r_t$ & Price and log return at time $t$\\
+$\varepsilon_t$ & White noise (shock) at time $t$\\
+$\mu$, $\sigma^2$ & Mean of the series, variance of the noise\\
+$\phi_i$, $\theta_j$ & AR and MA coefficients\\
+$\sigma_t^2$ & Conditional variance at time $t$\\
+$\omega,\alpha,\beta$ & GARCH(1,1) parameters\\
+$\hat X_{T+h|T}$ & Forecast of $X_{T+h}$ made at time $T$\\
+\end{tabular}
+\clearpage
+
+% ====================================================================== Body
+\pagenumbering{arabic}
+
+\section{Introduction}
+
+Forecasting a time series means predicting its future values from its past values. This task is central in finance, where investors need to anticipate prices and risk, but also in demography, where governments use birth rate projections to plan public policies. Classical linear models, such as autoregressive (AR), moving average (MA) and ARMA models, describe the conditional mean of a stationary series and remain the standard starting point.
+
+Box and Jenkins \cite{box1970} proposed a complete method to identify, estimate and validate ARMA models. However, Mandelbrot \cite{mandelbrot1963} observed that large changes in financial prices tend to be followed by large changes, a phenomenon now called volatility clustering. To capture it, Engle \cite{engle1982} introduced the ARCH model, and Bollerslev \cite{bollerslev1986} extended it to the GARCH model, in which the conditional variance depends on past shocks and past variances. Since then, many studies have applied GARCH models to stock indices and, more recently, to cryptocurrencies \cite{tsay2010,francq2019}.
+
+Most of these studies have focused on a single type of asset. It remains unclear how the same models behave on series with very different properties, such as a trend, exponential growth or mean reversion. It is also unclear when a linear model of the mean is sufficient, and when the variance must be modelled.
+
+In this project, we aimed to compare AR, MA, ARMA and GARCH models on four series: LVMH stock returns, the Bitcoin price, the VIX volatility index and a national birth rate. We selected each model with the BIC criterion and evaluated its forecasts on a test period.
+
+Section~\ref{sec:method} presents the data and the method. Section~\ref{sec:linear} discusses the results of the linear models, Section~\ref{sec:garch} introduces the GARCH model, and Section~\ref{sec:conclusion} concludes.
+
+% ----------------------------------------------------------------------
+\clearpage
+\section{Data and methodology}\label{sec:method}
+
+Before fitting any model, we need to define the series, the transformations they require and the protocol used to compare forecasts. This section describes these three elements.
+
+\subsection{Data}
+
+We downloaded daily closing prices from Yahoo Finance with the \texttt{yfinance} library, and the birth rate from Our World in Data. Table~\ref{tab:data} summarises the four series and the train/test split. Each series was chosen for one specific property: LVMH returns are almost uncorrelated, as expected on an efficient market \cite{fama1970}; the Bitcoin price grows in an exponential way; the VIX, the implied volatility of the S\&P~500, reverts to a normal level after each crisis; and the birth rate follows a long-term downward trend.
+
+For stocks and cryptocurrencies, we used the log return in percent,
+\begin{equation}
+r_t = 100 \, \ln\!\left(\frac{P_t}{P_{t-1}}\right),
+\end{equation}
+which removes the exponential trend of the price. We checked stationarity with the augmented Dickey-Fuller (ADF) test \cite{dickey1979}, whose null hypothesis is the presence of a unit root. Figure~\ref{fig:lvmh_data} shows the LVMH returns and the split.
+
+\begin{table}[h]
+\centering
+\caption{Series, train and test periods}\label{tab:data}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Series & Train & Test & Modelled series\\
+\midrule
+LVMH (MC.PA) & Jan.--Oct. 2025 (213 obs.) & Nov.--Dec. 2025 (40 obs.) & Log return (\%)\\
+Bitcoin (BTC-USD) & 2020--2025 (2,192 obs.) & Jan.--Oct. 2026 (304 obs.) & Price, then log return\\
+VIX (\^{}VIX) & 2021--2025 (1,255 obs.) & Jan.--Oct. 2026 (211 obs.) & Closing level\\
+Birth rate (OWID) & \tbc & \tbc & \tbc\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{lvmh_rendements.png}
+\caption{Daily log returns of LVMH in 2025, with the train and test periods}\label{fig:lvmh_data}
+\end{figure}
+
+\subsection{Linear models of the mean}
+
+With $\varepsilon_t$ a white noise of variance $\sigma^2$, the three linear models are
+\begin{align}
+\text{AR}(p):&\quad X_t = c + \phi_1 X_{t-1} + \dots + \phi_p X_{t-p} + \varepsilon_t, \\
+\text{MA}(q):&\quad X_t = \mu + \varepsilon_t + \theta_1 \varepsilon_{t-1} + \dots + \theta_q \varepsilon_{t-q}, \\
+\text{ARMA}(p,q):&\quad X_t = c + \sum_{i=1}^{p} \phi_i X_{t-i} + \varepsilon_t + \sum_{j=1}^{q} \theta_j \varepsilon_{t-j}.
+\end{align}
+An AR model is stationary when the roots of $\Phi(z) = 1-\phi_1 z-\dots-\phi_p z^p$ lie outside the unit circle; its mean is then $\mu = c/(1-\sum_i \phi_i)$. An MA model is always stationary and has a memory of $q$ steps.
+
+\subsection{Order selection}
+
+For each family, we fitted every order of a grid by maximum likelihood on the train set, using the \texttt{statsmodels} library \cite{seabold2010}: $p \in \{0,\dots,3\}$ for AR (up to 10 for the VIX), $q \in \{0,\dots,5\}$ for MA and $p,q \in \{0,1,2\}$ for ARMA. The ACF and the PACF gave a first indication of the order. We then computed the two information criteria \cite{akaike1974,schwarz1978}
+\begin{equation}
+\text{AIC} = -2\ln L + 2k, \qquad \text{BIC} = -2\ln L + k\ln n,
+\end{equation}
+where $L$ is the likelihood, $k$ the number of parameters and $n$ the number of observations. We kept the order with the lowest BIC, because it penalises complexity more than the AIC and leads to simpler models.
+
+\subsection{Forecasting and evaluation}
+
+The forecast is the conditional expectation $\hat X_{T+h|T} = \mathbb{E}[X_{T+h} \mid \mathcal{F}_T]$, computed over the whole test period with a 95\% CI. We measured its quality with the RMSE, the MAE and the CI coverage, and compared it with two benchmarks: the last known value (naive forecast) and the constant mean $\hat\mu$. For the Bitcoin and the VIX, we also computed rolling one-step-ahead forecasts.
+
+% ----------------------------------------------------------------------
+\clearpage
+\section{Results of the linear models}\label{sec:linear}
+
+With this protocol in place, we now apply the three linear models to each series. The results are presented series by series and then compared.
+
+\subsection{LVMH: no structure in the mean}
+
+No lag of the ACF or of the PACF falls outside the 95\% CI (Figure~\ref{fig:lvmh_acf}). Consistently, the AIC and the BIC increase with the order, and all three families select order 0: AR(0), MA(0) and ARMA(0,0) are the same model $X_t = \mu + \varepsilon_t$, with $\hat\mu \approx -0.01\%$ (not significant) and $\hat\sigma \approx 2.17\%$. When we forced an ARMA(1,1), we obtained $\hat\phi_1 \approx 0.40$ and $\hat\theta_1 \approx -0.43$, both non-significant, with nearly equal AR and MA roots (2.53 and 2.34): the two factors cancel out and the model is a disguised white noise.
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{acf_lvmh.png}\caption{ACF}\end{subfigure}
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{pacf_lvmh.png}\caption{PACF}\end{subfigure}
+\caption{ACF and PACF of LVMH returns on the train set}\label{fig:lvmh_acf}
+\end{figure}
+
+The forecast is therefore a horizontal line equal to $\hat\mu$ (Figure~\ref{fig:lvmh_fc}), with an RMSE of 1.15\% on the test set. The CI covers 100\% of the observations instead of 95\%: the volatility of November--December (about 1.15\%) is much lower than the $\hat\sigma$ estimated on January--October. This result already shows the main weakness of the model, which assumes a constant variance.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{lvmh_prevision.png}
+\caption{AR(0) forecast of LVMH returns with its 95\% CI}\label{fig:lvmh_fc}
+\end{figure}
+
+\subsection{Bitcoin: the need for a log transformation}
+
+The Bitcoin price is not stationary (ADF $p \approx 0.73$). On the raw price, the BIC selects an AR(1) with $\hat\phi_1 \approx 0.999$, which is almost a random walk. Its forecast slowly decreases towards the 2020--2025 mean of about \$47,000 (Figure~\ref{fig:btc}a). Its final value (\$76,763) is close to the actual price (\$77,435), and its RMSE (12,108) is lower than that of the naive forecast (16,240). However, this decrease is only a mechanical effect of mean reversion: the model would have forecast the same decrease if the price had risen. One step ahead, the forecast simply copies the previous price. The MA(5) selected for the MA family has a much higher BIC (44,247 against 38,278), and the ARMA family selects ARMA(1,0), which is the AR(1).
+
+After the log transformation, the returns are stationary (ADF $p \approx 0$). The AR(1) on returns gives $\hat\phi_1 \approx -0.06$ and $\hat\mu \approx 0.11\%$ per day. We reconstructed the price with the inverse transformation $\hat P_{T+h} = P_T \exp\big(\sum_{k=1}^{h} \hat r_{T+k}/100\big)$. A constant mean return produces exponential growth: the model forecasts \$123,844 at the end of October 2026, whereas the actual price is \$77,435 (Figure~\ref{fig:btc}b). The transformation solves the statistical problem (stationarity) but not the forecasting problem: Bitcoin returns are not predictable in mean.
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{btc_prix_ar1.png}\caption{AR(1) on the raw price}\end{subfigure}
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{btc_prix_reconstruit.png}\caption{Price rebuilt from the AR(1) on returns}\end{subfigure}
+\caption{Bitcoin price forecasts for January--October 2026}\label{fig:btc}
+\end{figure}
+
+\subsection{VIX: a case where AR works}
+
+Unlike the two previous series, the VIX is stationary by nature (ADF $p \approx 0$). The PACF is significant at lags 1 and 2, and both criteria select the AR(2)
+\begin{equation}
+X_t = 1.07 + 0.857\,X_{t-1} + 0.087\,X_{t-2} + \varepsilon_t,
+\end{equation}
+whose coefficients are all significant ($\hat\phi_1 + \hat\phi_2 \approx 0.945 < 1$). The estimated mean $\hat\mu \approx 19.4$ is the normal level of the VIX, and the half-life of a shock is about 13 trading days. Starting from 15 at the end of 2025, the forecast rises towards 19.4; the actual value at the end of October 2026 is 19.42 (Figure~\ref{fig:vix}a). The AR(2) beats the naive forecast over 10 months (RMSE 3.47 against 4.58), and its one-step forecast follows the series closely (RMSE 1.46 against 3.56 for the constant mean, Figure~\ref{fig:vix}b). The model does not forecast the peaks, which are unpredictable shocks, but it forecasts how fast they are absorbed.
+
+\begin{figure}[h]
+\centering
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{vix_prevision.png}\caption{Forecast over 10 months}\end{subfigure}
+\begin{subfigure}{0.49\linewidth}\includegraphics[width=\linewidth]{vix_glissant.png}\caption{Rolling one-step forecast}\end{subfigure}
+\caption{AR(2) forecasts of the VIX in 2026}\label{fig:vix}
+\end{figure}
+
+\subsection{Birth rate}
+
+\todo{ADF test, orders selected by the BIC, forecast plot, RMSE / MAE and comparison with the naive forecast. Expected result: without differencing, the forecast reverts to the mean and misses the decline; with one difference (ARIMA), it extends the trend.}
+
+\subsection{Why the forecasts converge to the mean}
+
+All the forecasts above end as a constant. This is a property of the models, not a numerical problem. Future shocks have a zero conditional expectation, so they are replaced by 0. For an AR(1), this gives
+\begin{equation}
+\hat X_{T+h|T} - \mu = \phi^h (X_T - \mu) \xrightarrow[h\to\infty]{} 0 \quad \text{since } |\phi|<1,
+\end{equation}
+and the same geometric decay holds for any stationary AR($p$). For an MA($q$), the forecast is exactly $\mu$ for $h>q$, because all the shocks that enter $X_{T+h}$ are posterior to $T$. In the long run, only the mean remains. The speed depends on $\phi$: immediate for LVMH ($\phi \approx 0$), about 13 days for the VIX and about 700 days for the raw Bitcoin price.
+
+Table~\ref{tab:comparison} summarises the results. AR is the most useful family as soon as the series is persistent, MA fails on persistent series because of its finite memory, and ARMA adds nothing here, since the BIC always falls back to an AR or a white noise.
+
+\begin{table}[h]
+\centering
+\caption{Models selected by the BIC and test results}\label{tab:comparison}
+\small
+\begin{tabular}{@{}llll>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+Series & AR & MA & ARMA & Test result\\
+\midrule
+LVMH (returns) & AR(0) & MA(0) & ARMA(0,0) & RMSE 1.15 for all, equal to the mean\\
+Bitcoin (price) & AR(1) & MA(5) & ARMA(1,0) & AR(1) RMSE 12,108 (naive 16,240)\\
+VIX (level) & AR(2) & \tbc & \tbc & AR(2) RMSE 3.47 (naive 4.58)\\
+Birth rate & \tbc & \tbc & \tbc & \tbc\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ----------------------------------------------------------------------
+\clearpage
+\section{Modelling the conditional variance: GARCH}\label{sec:garch}
+
+The linear models have two main limits. First, on returns, there is no usable autocorrelation, so the best forecast is the historical mean. Second, the noise variance is constant, so the CI cannot adapt to the volatility regime, as the LVMH example showed. However, the volatility itself is predictable, as the VIX results suggest. This motivates models of the conditional variance.
+
+\subsection{The GARCH(1,1) model}
+
+The GARCH(1,1) model \cite{bollerslev1986} writes
+\begin{equation}
+X_t = \sigma_t \varepsilon_t, \qquad \sigma_t^2 = \omega + \alpha X_{t-1}^2 + \beta \sigma_{t-1}^2,
+\end{equation}
+where $\varepsilon_t$ is a white noise of variance 1. The conditions $\omega>0$, $\alpha\ge0$ and $\beta\ge0$ ensure that $\sigma_t^2$ is positive, and the condition $\alpha+\beta<1$ ensures that the variance is finite, equal to $\omega/(1-\alpha-\beta)$ in the long run. The parameter $\alpha$ measures the reaction to recent shocks, and $\beta$ the persistence of the volatility: when $\alpha+\beta$ is close to 1, periods of high volatility last long.
+
+This model answers the limits of Section~\ref{sec:linear}. The variance changes over time and reproduces volatility clustering; the CI widens after a shock and narrows in calm periods; and the model uses the autocorrelation of squared returns, even when the returns themselves are uncorrelated. In practice, an ARMA model is used for the mean and a GARCH model for the variance. Since the volatility is not observed, its forecasts are evaluated against a proxy, such as the squared return.
+
+\subsection{Results}
+
+\todo{GARCH(1,1) estimates for LVMH and Bitcoin returns, ACF of squared returns, volatility forecasts over the test period compared with the squared-return proxy, dynamic CI and comparison with the constant-variance model.}
+
+% ----------------------------------------------------------------------
+\clearpage
+\section{Conclusion}\label{sec:conclusion}
+
+In this project, we compared linear models of the mean on series with very different properties. On LVMH returns, AR, MA and ARMA all reduced to a white noise around the mean, and the constant variance gave a CI that was too wide. On the Bitcoin price, the AR model degenerated into a random walk, and the log transformation made the series stationary but did not make the returns predictable. The VIX was the only series where AR worked, because it is stationary by nature and reverts to a meaningful mean.
+
+These results show that the choice of model must start from the nature of the series, not only from statistical criteria. They also show that, for financial returns, the predictable part is the volatility rather than the level. The next step of this work is therefore to fit GARCH models and to evaluate their volatility forecasts out of sample, and to complete the analysis of the birth rate with differenced (ARIMA) models.
+
+% ----------------------------------------------------------------------
+\clearpage
+\section*{AI disclosure statement}
+\addcontentsline{toc}{section}{AI disclosure statement}
+
+\todo{The guidelines require the name of each AI tool used, a description of how it was used and how its outputs were checked, and the two declarations below. Adapt this section so that it is accurate: parts of this report (text and \LaTeX{} layout) were drafted with Claude (Anthropic), so the declaration that no content was generated by an AI tool cannot be signed as it stands unless you rewrite those parts yourselves.}
+
+\textbf{Tools used:} Claude (Anthropic).
+
+\textbf{Use and validation:} \todo{describe what the tool was used for (e.g.\ copy editing, structure of the report, \LaTeX{} layout) and how you checked its outputs (e.g.\ every number compared with the outputs of our Python notebook).}
+
+\textbf{Declarations:} \todo{statement that the edits reflect your original work, and statement on which aspects of the research and of the report were or were not generated by an AI tool.}
+
+% ----------------------------------------------------------------------
+\clearpage
+\begin{thebibliography}{99}
+\addcontentsline{toc}{section}{References}
+
+\bibitem{box1970} G. E. P. Box and G. M. Jenkins, \emph{Time Series Analysis: Forecasting and Control}. San Francisco, CA, USA: Holden-Day, 1970.
+
+\bibitem{mandelbrot1963} B. Mandelbrot, ``The variation of certain speculative prices,'' \emph{J. Business}, vol. 36, no. 4, pp. 394--419, 1963.
+
+\bibitem{engle1982} R. F. Engle, ``Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation,'' \emph{Econometrica}, vol. 50, no. 4, pp. 987--1007, 1982.
+
+\bibitem{bollerslev1986} T. Bollerslev, ``Generalized autoregressive conditional heteroskedasticity,'' \emph{J. Econometrics}, vol. 31, no. 3, pp. 307--327, 1986.
+
+\bibitem{tsay2010} R. S. Tsay, \emph{Analysis of Financial Time Series}, 3rd ed. Hoboken, NJ, USA: Wiley, 2010.
+
+\bibitem{francq2019} C. Francq and J.-M. Zakoïan, \emph{GARCH Models: Structure, Statistical Inference and Financial Applications}, 2nd ed. Hoboken, NJ, USA: Wiley, 2019.
+
+\bibitem{fama1970} E. F. Fama, ``Efficient capital markets: A review of theory and empirical work,'' \emph{J. Finance}, vol. 25, no. 2, pp. 383--417, 1970.
+
+\bibitem{dickey1979} D. A. Dickey and W. A. Fuller, ``Distribution of the estimators for autoregressive time series with a unit root,'' \emph{J. Amer. Statist. Assoc.}, vol. 74, no. 366, pp. 427--431, 1979.
+
+\bibitem{akaike1974} H. Akaike, ``A new look at the statistical model identification,'' \emph{IEEE Trans. Autom. Control}, vol. 19, no. 6, pp. 716--723, 1974.
+
+\bibitem{schwarz1978} G. Schwarz, ``Estimating the dimension of a model,'' \emph{Ann. Statist.}, vol. 6, no. 2, pp. 461--464, 1978.
+
+\bibitem{seabold2010} S. Seabold and J. Perktold, ``Statsmodels: Econometric and statistical modeling with Python,'' in \emph{Proc. 9th Python in Science Conf.}, Austin, TX, USA, 2010, pp. 92--96.
+
+\end{thebibliography}
+
+% ----------------------------------------------------------------------
+\clearpage
+\appendix
+\section{Information criteria}\label{app:criteria}
+
+Table~\ref{tab:ic} gives the AIC and BIC values computed on the train sets. The selected order (lowest BIC) is in bold.
+
+\begin{table}[h]
+\centering
+\caption{AIC and BIC of the candidate models}\label{tab:ic}
+\footnotesize
+\begin{tabular}{@{}lrr@{\hspace{0.6cm}}lrr@{\hspace{0.6cm}}lrr@{}}
+\toprule
+\multicolumn{3}{c}{LVMH returns} & \multicolumn{3}{c}{Bitcoin price} & \multicolumn{3}{c}{VIX level}\\
+Model & AIC & BIC & Model & AIC & BIC & Model & AIC & BIC\\
+\midrule
+\textbf{AR(0)} & 937.80 & \textbf{944.52} & AR(0) & 66291.92 & 66303.30 & AR(0) & 7745.43 & 7755.70\\
+AR(1) & 939.61 & 949.69 & \textbf{AR(1)} & 38260.81 & \textbf{38277.89} & AR(1) & 5066.80 & 5082.20\\
+AR(2) & 941.57 & 955.02 & AR(2) & 38258.59 & 38281.36 & \textbf{AR(2)} & 5059.19 & \textbf{5079.73}\\
+AR(3) & 943.55 & 960.36 & AR(3) & 38260.58 & 38289.05 & AR(3) & 5060.79 & 5086.46\\
+MA(1) & 939.60 & 949.69 & MA(3) & 44674.16 & 44702.62 & AR(4) & 5060.80 & 5091.60\\
+ARMA(1,1) & 941.54 & 954.99 & MA(5) & 44207.25 & 44247.10 & AR(5) & 5059.33 & 5095.28\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
