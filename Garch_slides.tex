@@ -64,442 +64,175 @@
 \newcommand{\res}[1]{\textcolor{framboise}{\textbf{#1}}}
 \newcommand{\step}[1]{\textcolor{framboise}{\textbf{#1}}}
 \newcommand{\outlinebox}[2]{\fcolorbox{framboise}{white}{\parbox{#1}{\centering #2}}}
-\newcommand{\todobox}[1]{\fcolorbox{framboise}{framboise!6}{\parbox{0.9\linewidth}{\centering\footnotesize
-  \res{To be completed}\\[0.2em] #1}}}
 \newcommand{\keyfig}[2]{{\Large\res{#1}}\\[-0.1em]{\scriptsize\color{gristexte}#2}}
 
 \begin{document}
-
-% ================================================================ 0. Title
-\begin{frame}
-\titlepage
+\begin{frame}\titlepage\end{frame}
+\begin{frame}{Two forecasting questions}
+\large
+\textbf{Conditional mean:} does the past help predict the next value?
+\[\mathbb E[r_t\mid\mathcal F_{t-1}]\]
+\textbf{Conditional variance:} does the past help predict its uncertainty?
+\[\mathbb E[(r_t-\mu_t)^2\mid\mathcal F_{t-1}]\]
+\normalsize LVMH and Bitcoin are the main financial applications. VIX and France's birth rate provide contrasting mean-model examples.
 \end{frame}
-
-% ================================================================ 1. Context
-\begin{frame}{Context: forecasting the shape of a time series}
+\begin{frame}{Chronological evaluation with cached data}
 \small
-\begin{columns}[c]
-\begin{column}{0.27\textwidth}
-\raggedright
-\res{Stocks}\\{\scriptsize\color{gristexte} LVMH, S\&P 500}\\[0.7em]
-\res{Cryptocurrencies}\\{\scriptsize\color{gristexte} Bitcoin}\\[0.7em]
-\res{Volatility indices}\\{\scriptsize\color{gristexte} VIX}\\[0.7em]
-\res{Demographics}\\{\scriptsize\color{gristexte} Birth rate}\\[1em]
-{\tiny\itshape\color{gristexte} Sources: Yahoo Finance, Our World in Data}
-\end{column}
-\begin{column}{0.42\textwidth}
-\centering
-{\footnotesize\textbf{Goal}: extend the series\\ beyond the known data}\\[0.3em]
-\begin{tikzpicture}
-\begin{axis}[width=\linewidth,height=4.6cm,axis lines=left,xtick=\empty,ytick=\empty,
-  ylabel={\scriptsize value},legend columns=2,
-  legend style={font=\tiny,at={(0.5,-0.06)},anchor=north,draw=none,fill=none}]
-\addplot[gray!70!black,thick] coordinates {(1,100)(2,102)(3,101)(4,104)(5,103)(6,106)(7,108)(8,107)(9,110)(10,109)(11,112)(12,115)(13,113)(14,116)(15,118)(16,117)(17,120)(18,119)(19,122)(20,124)(21,123)(22,126)(23,125)(24,128)};
-\addlegendentry{known data}
-\addplot[framboise,thick,dashed] coordinates {(24,128)(26,130.2)(28,132.4)(30,134.6)(32,136.8)(34,139)};
-\addlegendentry{forecast?}
-\draw[dotted] (axis cs:24,98) -- (axis cs:24,140);
-\end{axis}
-\end{tikzpicture}
-\end{column}
-\begin{column}{0.04\textwidth}
-\centering{\Large\color{framboise}$\Rightarrow$}
-\end{column}
-\begin{column}{0.25\textwidth}
-\outlinebox{0.95\linewidth}{\textbf{Which model\\ to choose?}\\[0.5em]
-\raggedright\footnotesize
-$\bullet$ Is the series stationary?\\[0.3em]
-$\bullet$ Does the past help to forecast?\\[0.3em]
-$\bullet$ Is the variance constant?}
-\end{column}
-\end{columns}
-\end{frame}
-
-% ================================================================ 2. Four series
-\begin{frame}{Approach: four series with different properties}
-\small
-\renewcommand{\arraystretch}{1.5}
-\begin{center}
-\begin{tabular}{L{0.17\linewidth}L{0.3\linewidth}L{0.42\linewidth}}
-\toprule
-\textbf{Series} & \textbf{Property} & \textbf{Why we chose it} \\
-\midrule
-\res{LVMH}\newline{\scriptsize MC.PA, Yahoo Finance}
- & Highly uncertain returns, almost no autocorrelation
- & Efficient market: does the past help to forecast the return? \\
-\res{Birth rate}\newline{\scriptsize Our World in Data}
- & Long-term downward trend, annual series
- & Non-financial series, non-stationary because of its trend: tests differencing \\
-\res{Bitcoin}\newline{\scriptsize BTC-USD, Yahoo Finance}
- & Exponential-type growth, highly volatile
- & Shows why we take logs: non-stationary price, stationary returns \\
-\res{VIX}\newline{\scriptsize \^{}VIX, CBOE}
- & Stationary, mean reversion towards 15 to 20
- & Implied volatility of the S\&P 500: discrete Ornstein-Uhlenbeck $=$ AR(1), a case where AR should work \\
-\bottomrule
+\begin{tabular}{lrr}
+\toprule Series & Train & Test\\\midrule
+LVMH returns & Jan.--Oct. 2025: 213 & Nov.--Dec. 2025: 40\\
+Bitcoin returns & 2020--2025: 2,191 & Jan.--Oct. 2026: 304\\
+VIX level & 2021--2025: 1,255 & Jan.--Oct. 2026: 211\\
+France birth rate & 1960--2013: 54 & 2014--2023: 10\\\bottomrule
 \end{tabular}
-\end{center}
+\vspace{1em}
+\begin{itemize}
+\item Financial source: Yahoo Finance, adjusted closing prices.
+\item Birth rate: UN WPP 2024 via Our World in Data, births per 1,000 people.
+\item Returns: $r_t=100\log(P_t/P_{t-1})$.
+\item Select by BIC on train, exclude non-converged fits.
+\item Fixed-origin and rolling one-step forecasts use different information sets.
+\end{itemize}
 \end{frame}
-
-% ================================================================ 3. Workflow
-\begin{frame}{Approach: fit on the train set, forecast the test set}
+\begin{frame}{ARMA models describe the conditional mean}
+\[
+X_t=c+\sum_{i=1}^{p}\phi_iX_{t-i}+e_t+\sum_{j=1}^{q}\theta_je_{t-j}
+\]
+\begin{itemize}
+\item AR: $q=0$; MA: $p=0$.
+\item AR stationarity: roots outside the unit circle.
+\item Grids: AR up to 3 (10 for VIX), MA up to 5, ARMA up to (2,2).
+\item $\mathrm{BIC}=-2\ell+k\log n$ penalizes complexity.
+\end{itemize}
+\[\widehat X_{T+h|T}-\mu=\phi^h(X_T-\mu)\to0\quad\text{for AR(1), }|\phi|<1.\]
+\res{A flat long-run mean forecast is a property of the model.}
+\end{frame}
+\begin{frame}{Both financial return series select a constant mean}
+\centering\includegraphics[width=\linewidth]{final_lvmh.png}
 \small
-\begin{center}
-\footnotesize
-\begin{tikzpicture}[node distance=0.32cm,
-  e/.style={draw=framboise,rounded corners=2pt,align=center,inner sep=3pt,text width=1.25cm,minimum height=1.05cm,font=\tiny},
-  fl/.style={-{Stealth[length=4pt]},framboise}]
-\node[e] (a) {\textbf{Raw data}\\Yahoo / OWID};
-\node[e,right=of a] (b) {\textbf{Transfor\-mation?}\\log, differencing};
-\node[e,right=of b] (c) {\textbf{Model fitting}};
-\node[e,right=of c] (d) {\textbf{ACF and PACF}\\significant lags};
-\node[e,right=of d] (f) {\textbf{Selection}\\min. BIC};
-\node[e,right=of f] (g) {\textbf{Forecast}\\on the test set};
-\node[e,right=of g] (h) {\textbf{Evaluation}\\interpretation};
-\foreach \x/\y in {a/b,b/c,c/d,d/f,f/g,g/h} \draw[fl] (\x) -- (\y);
-\end{tikzpicture}
-\end{center}
-\vspace{0.2em}
-\begin{center}
-\includegraphics[width=0.95\linewidth,height=0.48\textheight,keepaspectratio]{lvmh_rendements.png}
-\end{center}
-\vspace{-0.4em}
-\begin{center}
-\footnotesize log return: $r_t=100\,\ln(P_t/P_{t-1})$ \ $\cdot$ \ parameters estimated \res{on the train set only}
-\end{center}
+\begin{tabular}{lrr}
+\toprule & LVMH & Bitcoin\\\midrule
+Selected mean & ARMA(0,0) & ARMA(0,0)\\
+Fixed RMSE (\%) & 1.154 & 2.349\\\bottomrule
+\end{tabular}
+\par\vspace{0.6em}The variance comparison uses a constant mean, consistent with this selection.
 \end{frame}
-
-% ================================================================ Part I
-\partslide{Part I: AR, MA and ARMA}{Modelling the conditional mean of each series}
-
-% ================================================================ 4. The three models
-\begin{frame}{The three models}
+\begin{frame}{VIX: useful mean reversion in this sample}
+\centering\includegraphics[width=\linewidth]{final_vix.png}
+\small
+\begin{tabular}{lrr}\toprule RMSE & AR(2) & Naive\\\midrule
+Fixed origin & 3.471 & 4.580\\
+Rolling one step & 1.460 & 1.503\\\bottomrule\end{tabular}
+\par\vspace{0.6em}ADF rejects a unit root on train. This does not guarantee stationarity across all regimes.
+\end{frame}
+\begin{frame}{France birth rate: differencing improves this test forecast}
+\centering\includegraphics[width=\linewidth]{final_birth_arima.png}
+\small\input{results/birth_table.tex}
+\par\vspace{0.5em}ARIMA(1,1,0) with drift selected within the differenced grid. Only ten test years; no causal demographic interpretation.
+\end{frame}
+\begin{frame}{GARCH models the conditional variance}
+\begin{align*}
+r_t&=\mu+e_t,\qquad e_t=\sigma_tz_t,\\
+\sigma_t^2&=\omega+\alpha e_{t-1}^2+\beta\sigma_{t-1}^2.
+\end{align*}
+\begin{itemize}
+\item Independent standardized innovations: Gaussian or Student.
+\item $\omega>0$, $\alpha,\beta\geq0$ ensure positive variance.
+\item $\alpha$ controls reaction to shocks; $\alpha+\beta$ controls forecast persistence.
+\item Finite unconditional variance requires $\alpha+\beta<1$:
+\[\mathbb E[\sigma_t^2]=\frac{\omega}{1-\alpha-\beta}.\]
+\item Strict stationarity is a different condition: $\mathbb E\log(\alpha z_t^2+\beta)<0$.
+\end{itemize}
+\end{frame}
+\begin{frame}{Squared-return diagnostics distinguish the two assets}
+\centering\includegraphics[width=0.93\linewidth]{final_bitcoin_acf.png}
+\small
+\begin{tabular}{lrr}\toprule ARCH-LM $p$, ten lags & Before & After selected model\\\midrule
+LVMH & 0.969 & 0.977\\
+Bitcoin & $8.73\times10^{-7}$ & 0.820\\\bottomrule\end{tabular}
+\par\vspace{0.8em}\res{Bitcoin supports a dynamic variance; LVMH does not provide the same evidence.}
+\end{frame}
+\begin{frame}{BIC separates heavy tails from variance dynamics}
+\small
+\resizebox{\linewidth}{!}{\input{results/bic_table.tex}}
+\vspace{1.2em}
+\begin{itemize}
+\item Fourteen candidates per asset: constant, ARCH(1,2,5), GARCH(1,1), (1,2), (2,1), each Gaussian or Student.
+\item LVMH selects constant Student variance.
+\item Bitcoin selects GARCH(1,1)--Student.
+\item LVMH's illustrative GARCH fit has $\hat\alpha=0$: no response to new shocks.
+\end{itemize}
+\end{frame}
+\begin{frame}{Bitcoin persistence lies on the boundary}
+\large
+\[\hat\omega=0.1619,\quad\hat\alpha=0.07455,\quad\hat\beta=0.92545\]
+\[\hat\alpha+\hat\beta\simeq1,\qquad\hat\nu=3.118\]
 \normalsize
-\[
-\renewcommand{\arraystretch}{2.4}
-\begin{array}{ll}
-\res{AR($p$)} & X_t=c+\phi_1X_{t-1}+\dots+\phi_pX_{t-p}+\varepsilon_t\\
-\res{MA($q$)} & X_t=\mu+\varepsilon_t+\theta_1\varepsilon_{t-1}+\dots+\theta_q\varepsilon_{t-q}\\
-\res{ARMA($p,q$)} & X_t=c+\displaystyle\sum_{i=1}^{p}\phi_iX_{t-i}+\varepsilon_t+\sum_{j=1}^{q}\theta_j\varepsilon_{t-j}
-\end{array}
-\]
-\vspace{1em}
-\begin{center}
-\outlinebox{0.7\linewidth}{$\varepsilon_t\sim WN(0,\sigma^2)$ \ : white noise with \res{constant variance}}
-\end{center}
-\end{frame}
-
-% ================================================================ 5. Selection
-\begin{frame}{Selection: try several orders, keep the best BIC}
-\small
-\begin{columns}[T]
-\begin{column}{0.5\textwidth}
-\step{1. Grid of candidate orders}\\
-{\footnotesize AR: $p\in\{0,\dots,3\}$ ($\le 10$ for the VIX) \ $\cdot$ \ MA: $q\in\{0,\dots,5\}$\\
-ARMA: $p,q\in\{0,1,2\}$, i.e.\ 9 models}\\[0.6em]
-\step{2. Fit each model}\\
-{\footnotesize maximum likelihood on the train set}\\[0.6em]
-\step{3. Compute the criterion}
-\[
-\text{AIC}=-2\ln L+2k,\qquad \text{BIC}=-2\ln L+k\ln n
-\]
-\step{4. Keep the minimum}\\
-{\footnotesize BIC penalises complexity more ($\ln n>2$ for $n\ge 8$): \res{parsimonious} models}
-\end{column}
-\begin{column}{0.48\textwidth}
-\centering
-{\footnotesize\textbf{Example}: VIX, AR($p$), $p=1$ to $6$}\\[0.2em]
-\begin{tikzpicture}
-\begin{axis}[width=\linewidth,height=5cm,ybar,bar width=9pt,bar shift=0pt,ymin=0,ymax=26,
-  symbolic x coords={AR(1),AR(2),AR(3),AR(4),AR(5),AR(6)},xtick=data,
-  ticklabel style={font=\tiny},axis lines*=left,ytick=\empty,
-  nodes near coords,nodes near coords style={font=\tiny},
-  ylabel={\scriptsize BIC $-$ BIC$_{\min}$}]
-\addplot[fill=gray!60,draw=none] coordinates {(AR(1),2.5)(AR(3),6.7)(AR(4),11.9)(AR(5),15.6)(AR(6),22.4)};
-\addplot[fill=framboise,draw=none] coordinates {(AR(2),0)};
-\end{axis}
-\end{tikzpicture}\\
-{\scriptsize minimum at \res{AR(2)}: selected model \ $\cdot$ \ AR(0) off the scale ($+2{,}676$)}
-\end{column}
-\end{columns}
-\end{frame}
-
-% ================================================================ 6. LVMH ACF/PACF
-\begin{frame}{LVMH: no significant lag}
-\small
-\begin{columns}[T]
-\begin{column}{0.5\textwidth}
-\centering\includegraphics[width=\linewidth]{acf_lvmh.png}
-\end{column}
-\begin{column}{0.5\textwidth}
-\centering\includegraphics[width=\linewidth]{pacf_lvmh.png}
-\end{column}
-\end{columns}
-\vspace{1em}
-\begin{center}
-\textbf{ACF and PACF inside the 95\% CI}\\[0.4em]
-{\large $\Downarrow$}\\[0.3em]
-{\large \res{AR(0)} \ $=$ \ \res{MA(0)} \ $=$ \ \res{ARMA(0,0)}}
-\\[0.8em]
-\outlinebox{0.45\linewidth}{\large $X_t=\mu+\varepsilon_t$}
-\\[0.6em]
-{\footnotesize AIC and BIC confirm order 0 for all three families}
-\end{center}
-\end{frame}
-
-% ================================================================ 7. LVMH forecast
-\begin{frame}{LVMH: a forecast equal to the mean}
-\small
-\begin{center}
-\includegraphics[width=\linewidth,height=0.45\textheight,keepaspectratio]{lvmh_prevision.png}
-\end{center}
-\vspace{-0.3em}
-\begin{columns}[T]
-\begin{column}{0.3\textwidth}\centering\keyfig{1.15\%}{RMSE on the test set (40 sessions)}\end{column}
-\begin{column}{0.3\textwidth}\centering\keyfig{100\%}{of returns inside the 95\% CI}\end{column}
-\begin{column}{0.3\textwidth}\centering\keyfig{2.17 $\to$ 1.15}{train $\hat\sigma$ vs test volatility (\%)}\end{column}
-\end{columns}
-\vspace{0.6em}
-\begin{itemize}\footnotesize\setlength{\itemsep}{0.2em}
-\item Forecast $=\hat\mu\approx-0.01$\% over the 40 sessions, CI of constant width
-\item Forced ARMA(1,1): $\hat\phi_1\approx0.40$, $\hat\theta_1\approx-0.43$, not significant, roots $2.53$ and $2.34$ cancel out: \res{disguised white noise}
-\item CI \res{too wide}: the constant variance does not follow the calm end-of-year regime
+\begin{itemize}
+\item No finite unconditional variance or finite half-life is inferred.
+\item Finite-horizon conditional forecasts remain computable.
+\item At persistence one, $h_h=h_1+(h-1)\omega$ at fixed origin.
+\item $\nu<4$: the Student innovations have no finite fourth moment.
+\item Boundary estimates limit standard asymptotic inference.
 \end{itemize}
 \end{frame}
-
-% ================================================================ 8. Birth rate
-\begin{frame}{Birth rate: a long-term downward trend}
-\small
-\begin{center}
-\todobox{Plot of the AR / MA / ARMA forecast over the test period (source: Our World in Data).\\
-Specify the country and the period used.\\[3em]}
-\end{center}
-\vspace{0.5em}
-\begin{columns}[T]
-\begin{column}{0.5\textwidth}
-\textbf{To fill in}
-\begin{itemize}\footnotesize\setlength{\itemsep}{0.1em}
-\item ADF test (level and difference)
-\item orders selected by BIC
-\item RMSE / MAE on the test set
-\item comparison with the naive forecast
+\begin{frame}{Volatility evaluation uses a shared, noisy proxy}
+\[u_t=(r_t-\bar r_{\mathrm{train}})^2,\qquad
+\mathrm{QLIKE}=\frac1m\sum_t\left(\log\hat v_t+\frac{u_t}{\hat v_t}\right).\]
+\begin{itemize}
+\item Same proxy and return units for every candidate on an asset.
+\item Squared returns are noisy; mean-estimation error remains.
+\item Rolling forecast recorded before observing the day's return.
+\item One-step Student prediction intervals use variance-one scaling:
+\[\hat\mu\pm t_{\nu,0.975}\sqrt{(\nu-2)/\nu}\sqrt{\hat v_t}.\]
+\item Parameter uncertainty is not included in these intervals.
 \end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-\textbf{Expected result}\\[0.2em]
-{\footnotesize \res{non-stationary} series (trend): without differencing, the forecast goes back to the mean and misses the decline; with one difference (ARIMA), it extends the trend}
-\end{column}
-\end{columns}
 \end{frame}
-
-% ================================================================ 9. Bitcoin
-\begin{frame}{Bitcoin: take logs, then go back to the price}
-\small
-\begin{center}
-\scriptsize
-\begin{tikzpicture}[node distance=0.35cm,
-  e/.style={draw=framboise,rounded corners=2pt,align=center,inner sep=3pt,text width=2.35cm,minimum height=1.2cm},
-  fl/.style={-{Stealth[length=4pt]},framboise}]
-\node[e] (a) {\res{Raw price}\\[0.1em] non-stationary\\ ADF $p\approx0.73$};
-\node[e,right=of a] (b) {\res{Log}\\[0.1em] $r_t=100\ln\frac{P_t}{P_{t-1}}$\\ ADF $p\approx0$};
-\node[e,right=of b] (c) {\res{AR(1) on $r_t$}\\[0.1em] $\hat\phi_1\approx-0.06$\\ $\hat\mu\approx0.11$\%/day};
-\node[e,right=of c] (d) {\res{Inverse transform}\\[0.1em] $\hat P_{T+h}=P_T\exp\!\big(\tfrac{\sum\hat r}{100}\big)$};
-\foreach \x/\y in {a/b,b/c,c/d} \draw[fl] (\x) -- (\y);
-\end{tikzpicture}
-\end{center}
-\begin{columns}[c]
-\begin{column}{0.64\textwidth}
-\includegraphics[width=\linewidth]{btc_prix_reconstruit.png}
-\end{column}
-\begin{column}{0.33\textwidth}
-\centering
-\keyfig{\$123{,}844}{forecast price, end of October 2026}\\[0.6em]
-\keyfig{\$77{,}435}{actual price ($-11$\% instead of $+41$\%)}
-\end{column}
-\end{columns}
-\vspace{0.3em}
-{\footnotesize Constant mean return $\Rightarrow$ \res{exponential growth} of the price: the model extends the 2020-2025 rise.
-Without logs, the AR(1) on the price gives $\hat\phi_1\approx0.999$: a random walk.}
+\begin{frame}{Bitcoin: narrower intervals with near-nominal coverage}
+\centering\includegraphics[height=0.67\textheight]{final_bitcoin_volatility.png}
+\small\par Selected model: 95.07\% coverage, mean width 9.98 percentage points.\\
+Constant Gaussian: 97.70\% coverage, width 12.69.
 \end{frame}
-
-% ================================================================ 10. VIX
-\begin{frame}{VIX: an AR(2) that follows the dynamics of the series}
+\begin{frame}{Training selection does not guarantee the best test loss}
 \small
-\begin{columns}[T]
-\begin{column}{0.5\textwidth}
-\centering\includegraphics[width=\linewidth]{vix_prevision.png}\\
-{\scriptsize 10 months: rises from 15 towards $\hat\mu\approx19.4$ (actual: $19.42$)}
-\end{column}
-\begin{column}{0.5\textwidth}
-\centering\includegraphics[width=\linewidth]{vix_glissant.png}\\
-{\scriptsize one step ahead: the forecast follows the VIX trend}
-\end{column}
-\end{columns}
-\vspace{0.6em}
-\begin{center}
-\outlinebox{0.8\linewidth}{\res{AR(2)} selected by AIC and BIC\\[0.2em]
-$X_t=1.07+0.857\,X_{t-1}+0.087\,X_{t-2}+\varepsilon_t$ \quad {\footnotesize$\hat\phi_1+\hat\phi_2\approx0.945<1$}}
-\end{center}
-\vspace{0.4em}
-\begin{columns}[T]
-\begin{column}{0.3\textwidth}\centering\keyfig{1.46 vs 3.56}{one-step RMSE: AR(2) vs constant $\mu$}\end{column}
-\begin{column}{0.3\textwidth}\centering\keyfig{3.47 vs 4.58}{10-month RMSE: AR(2) vs naive}\end{column}
-\begin{column}{0.3\textwidth}\centering\keyfig{13 days}{half-life of a shock}\end{column}
-\end{columns}
-\end{frame}
-
-% ================================================================ 11. Why mu
-\begin{frame}{Why the forecast converges to $\mu$}
-\small
-\begin{columns}[T]
-\begin{column}{0.52\textwidth}
-\step{1. We forecast with the expectation}
-\[\hat X_{T+h|T}=\mathbb E[X_{T+h}\mid\mathcal F_T]\]
-\step{2. Future shocks are set to 0}
-\[\mathbb E[\varepsilon_{T+h}\mid\mathcal F_T]=0\]
-\step{3. The effect of the past dies out}
-\[\text{AR(1)} : \ \hat X_{T+h|T}-\mu=\phi^h\,(X_T-\mu)\ \longrightarrow\ 0\]
-{\footnotesize since $|\phi|<1$ (stationarity) \ $\cdot$ \ MA($q$): $\hat X_{T+h|T}=\mu$ \res{exactly} for $h>q$}
-\end{column}
-\begin{column}{0.46\textwidth}
-\centering
-\begin{tikzpicture}
-\begin{axis}[width=\linewidth,height=5.2cm,domain=1:30,samples=30,
-  xlabel={\scriptsize horizon $h$},ylabel={\scriptsize $\hat X_{T+h|T}$},
-  ticklabel style={font=\tiny},ymin=14,ymax=20.2,axis lines=left,
-  legend columns=3,legend style={font=\tiny,at={(0.5,1.03)},anchor=south,draw=none}]
-\addplot[framboise,thick] {19.4+0.95^x*(15-19.4)}; \addlegendentry{$\phi=0.95$}
-\addplot[gray,thick] {19.4+0.6^x*(15-19.4)}; \addlegendentry{$\phi=0.6$}
-\addplot[black,thick,dashed] {19.4}; \addlegendentry{$\phi=0$: $\mu$}
-\end{axis}
-\end{tikzpicture}\\
-{\tiny illustration: start at 15, $\mu=19.4$}
-\end{column}
-\end{columns}
-\vspace{0.6em}
-\begin{center}
-\outlinebox{0.95\linewidth}{in the long run, only \res{$\mu=\mathbb E[X_t]$} remains\\[0.1em]
-{\footnotesize immediate for LVMH ($\phi\approx0$) \ $\cdot$ \ 13 days for the VIX \ $\cdot$ \ $\approx700$ days for the BTC price}}
-\end{center}
-\end{frame}
-
-% ================================================================ 12. Part I summary
-\begin{frame}{Part I summary: the limits of AR, MA and ARMA}
-\small
-\begin{description}[Stationarity required]\setlength{\itemsep}{0.7em}
-\item[Mean only] on returns (LVMH, BTC), no usable autocorrelation: the best forecast is the historical mean
-\item[Constant variance] the CI does not adapt to the volatility regime: too wide in calm periods, too narrow in crises
-\item[Stationarity required] on a price or a trend, AR degenerates into a random walk and reverts to a meaningless mean
-\item[Short horizon] the forecast converges to a constant: only the absorption of a gap is forecast, never a shock
-\end{description}
-\vspace{1em}
-\begin{center}
-\outlinebox{0.9\linewidth}{\res{What works}: a series that is stationary by nature, with mean reversion (VIX)\\[0.3em]
-\res{What remains predictable in returns}: their \textbf{volatility}\\
-$\Rightarrow$ model the conditional variance $\sigma_t^2$}
-\end{center}
-\end{frame}
-
-% ================================================================ Part II
-\partslide{Part II: GARCH models}{Modelling the conditional variance}
-
-% ================================================================ 13. GARCH(1,1)
-\begin{frame}{GARCH(1,1): a variance that depends on the past}
-\small
-\begin{columns}[T]
-\begin{column}{0.44\textwidth}
-\step{The model}
-\[
-\left\{
-\begin{array}{l}
-X_t=\sigma_t\,\varepsilon_t,\qquad \varepsilon_t\sim WN(0,1)\\[0.5em]
-\sigma_t^2=\omega+\alpha\,X_{t-1}^2+\beta\,\sigma_{t-1}^2
-\end{array}\right.
-\]
-\footnotesize
-\begin{itemize}\setlength{\itemsep}{0.25em}
-\item conditions: $\omega>0$, $\alpha\ge0$, $\beta\ge0$
-\item finite variance if \res{$\alpha+\beta<1$}
-\item long run: $\sigma^2=\omega/(1-\alpha-\beta)$
-\item $\alpha$: reaction to recent shocks
-\item $\beta$: persistence of volatility
-\item $\alpha+\beta\approx1$: long clusters
-\end{itemize}
-\vspace{0.3em}
-{\footnotesize\itshape in practice: ARMA for the mean + GARCH for the variance}
-\end{column}
-\begin{column}{0.54\textwidth}
-\renewcommand{\arraystretch}{1.6}
-\footnotesize
-\begin{tabular}{L{0.3\linewidth}|L{0.6\linewidth}}
-\toprule
-\res{ARMA limit} & \res{GARCH answer}\\
-\midrule
-constant variance & $\sigma_t^2$ varies over time: \textbf{volatility clustering}\\
-fixed-width CI & CI that widens after a shock and narrows in calm periods\\
-unpredictable returns & uses the autocorrelation of \textbf{squared returns}\\
-flat forecast & informative volatility forecast, reverting to $\omega/(1-\alpha-\beta)$\\
-\bottomrule
+\begin{tabular}{llr}\toprule Series & Model & Rolling QLIKE\\\midrule
+LVMH & Constant Gaussian & 1.830\\
+ & Constant Student (selected) & 1.886\\
+ & GARCH(1,1) Student & 1.787\\\midrule
+Bitcoin & Constant Gaussian & 2.876\\
+ & GARCH(1,1) Student (selected) & 2.655\\
+ & GARCH(1,1) Gaussian & 2.614\\\bottomrule
 \end{tabular}
-\end{column}
-\end{columns}
-\end{frame}
-
-% ================================================================ 14. GARCH forecasts
-\begin{frame}{GARCH forecasts over the test period}
-\small
-\begin{columns}[T]
-\begin{column}{0.48\textwidth}
-\centering\textbf{LVMH}\\[0.2em]
-\todobox{forecast $\hat\sigma_t$ vs proxy (squared return), dynamic CI, volatility RMSE\\[1.2em]}
-\end{column}
-\begin{column}{0.48\textwidth}
-\centering\textbf{Birth rate}\\[0.2em]
-\todobox{forecast $\hat\sigma_t$ vs proxy (squared return), dynamic CI, volatility RMSE\\[1.2em]}
-\end{column}
-\end{columns}
 \vspace{1em}
-\begin{columns}[T]
-\begin{column}{0.48\textwidth}
-\centering\textbf{Bitcoin}\\[0.2em]
-\todobox{forecast $\hat\sigma_t$ vs proxy (squared return), dynamic CI, volatility RMSE\\[1.2em]}
-\end{column}
-\begin{column}{0.48\textwidth}
-\centering\textbf{VIX}\\[0.2em]
-\todobox{forecast $\hat\sigma_t$ vs proxy (squared return), dynamic CI, volatility RMSE\\[1.2em]}
-\end{column}
-\end{columns}
+\begin{itemize}
+\item Bitcoin improves over constant Gaussian risk forecasts.
+\item LVMH has only 40 test observations; all three PI coverages are 100\%.
+\item Test ranking is reported, not used to redefine the selected model.
+\end{itemize}
 \end{frame}
-
-% ================================================================ 15. Comparison
-\begin{frame}{Comparison of AR, MA and ARMA}
+\begin{frame}{Conclusions and next questions}
+\begin{enumerate}
+\item A weakly predictable mean can coexist with predictable volatility.
+\item LVMH supports heavy tails; Bitcoin also supports variance dynamics.
+\item GARCH is useful here for Bitcoin risk, with a persistence-boundary caveat.
+\item Differencing improves the birth-rate forecast on the chosen split.
+\end{enumerate}
+\vspace{0.7em}
+\textbf{Limits:} sample length, revised data, noisy proxy, heavy tails, structural changes.
+\par\vspace{0.6em}
+\textbf{Extensions:} multiple test windows, realized variance, asymmetric models and constrained interior fits.
+\end{frame}
+\begin{frame}{Sources and reproducible results}
 \small
-\renewcommand{\arraystretch}{1.5}
-\begin{center}
-\scriptsize
-\begin{tabular}{L{0.15\linewidth}L{0.15\linewidth}L{0.14\linewidth}L{0.16\linewidth}L{0.26\linewidth}}
-\toprule
-\textbf{Series} & \textbf{AR (BIC)} & \textbf{MA (BIC)} & \textbf{ARMA (BIC)} & \textbf{Reading}\\
-\midrule
-LVMH\newline(returns) & AR(0)\newline RMSE 1.15 & MA(0)\newline RMSE 1.15 & ARMA(0,0)\newline RMSE 1.15 & same model $\mu+\varepsilon_t$: none beats the mean\\
-Birth rate & \textit{to be completed} & \textit{to be completed} & \textit{to be completed} & \textit{to be completed}\\
-Bitcoin\newline(price) & \res{AR(1)}\newline BIC 38{,}278 & MA(5)\newline BIC 44{,}247 & ARMA(1,0)\newline$=$ AR(1) & persistence: AR dominates, finite-memory MA fails\\
-VIX\newline(level) & \res{AR(2)}\newline RMSE 3.47 & \textit{to be completed} & \textit{to be completed} & only case where the model beats the naive forecast (4.58)\\
-\bottomrule
-\end{tabular}
-\end{center}
-\vspace{0.5em}
-\begin{columns}[T]
-\begin{column}{0.31\textwidth}\centering
-\outlinebox{0.95\linewidth}{\res{AR}\\{\footnotesize the most useful as soon as there is persistence (VIX, price)}}
-\end{column}
-\begin{column}{0.31\textwidth}\centering
-\outlinebox{0.95\linewidth}{\res{MA}\\{\footnotesize memory of $q$ steps: unsuited to persistent series}}
-\end{column}
-\begin{column}{0.31\textwidth}\centering
-\outlinebox{0.95\linewidth}{\res{ARMA}\\{\footnotesize adds nothing here: BIC falls back to an AR or a white noise}}
-\end{column}
-\end{columns}
+\begin{itemize}
+\item Engle (1982), ARCH; Bollerslev (1986), GARCH.
+\item Tsay (2010), \emph{Analysis of Financial Time Series}.
+\item Francq and Zako\"ian (2019), \emph{GARCH Models}.
+\item Financial data: Yahoo Finance via \texttt{yfinance}.
+\item Birth rate: UN WPP 2024, processed by Our World in Data.
+\item Versioned data and executed notebook: \texttt{projet\_final.ipynb}.
+\item Candidate fits, diagnostics, forecasts and metrics: \texttt{results/}.
+\end{itemize}
+\vspace{0.5em}\url{https://github.com/Thiramany/GARCH}
 \end{frame}
-
 \end{document}

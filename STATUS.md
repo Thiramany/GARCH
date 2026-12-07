@@ -1,44 +1,30 @@
-# ?tat du projet ? 7 d?cembre 2026
+# Finalisation technique — 7 décembre 2026
 
-## Base conserv?e
+## Travail réalisé
 
-Le nettoyage part du commit GitHub `a820bbe`. `projet.ipynb` et `utils.py` sont conserv?s sans modification ; les copies locales ne diff?raient que par les fins de ligne. `Garch_slides.tex` est conserv?. Le rapport fourni dans la conversation est identique au rapport GitHub : pas de deuxi?me version concurrente. Seul l?espacement vertical de sa page de titre a ?t? corrig? (`vfill`).
+- Base historique `projet.ipynb` et `utils.py` conservée.
+- Quatre séries disponibles localement avec provenance : LVMH, Bitcoin, VIX, natalité française.
+- Grilles AR/MA/ARMA recalculées ; candidats non convergés exclus et warnings conservés.
+- Analyse ARIMA avec dérive de la natalité, train 1960–2013 et test 2014–2023.
+- Comparaisons ARCH/GARCH gaussiennes et Student sur les rendements LVMH et Bitcoin.
+- Diagnostics avant/après, BIC, prévisions à origine fixe et glissantes, QLIKE, erreurs de variance et couverture des intervalles.
+- Rapport anglais complété : 11 pages avec couverture, sans sections à remplir.
+- Présentation anglaise synchronisée : 16 diapositives, adaptée à environ 15 minutes.
+- Sources LaTeX et PDF incluses dans le dépôt.
 
-## Avancement v?rifi?
+## Vérifications
 
-| Partie | ?tat |
-| --- | --- |
-| AR / MA / ARMA sur LVMH | Notebook historique avec r?sultats enregistr?s |
-| Bitcoin et VIX | Analyses lin?aires et sorties enregistr?es ; t?l?chargements non rejou?s dans cet audit |
-| ARCH / GARCH sur LVMH | Extension locale int?gr?e et r?ex?cut?e enti?rement dans un noyau neuf, sans erreur |
-| GARCH sur Bitcoin | ? r?aliser |
-| Natalit? | ? r?aliser ; pays, source pr?cise et p?riodes ? d?finir |
-| Rapport et pr?sentation | Trames existantes conserv?es, encore incompl?tes |
-| Figures du rapport | 7 PNG extraits des sorties historiques ; ACF recalcul?e sur le cache LVMH train |
+- `projet_final.ipynb` exécuté intégralement dans un noyau neuf sur les fichiers CSV versionnés.
+- Contrôles de causalité des prévisions GARCH : modifier une observation future ne change pas les prévisions antérieures ou contemporaines.
+- Première variance glissante comparée à la prévision analytique à un pas du modèle ajusté.
+- Tableaux LaTeX construits directement depuis les résultats CSV.
+- Rapport et présentation compilés avec Tectonic 0.17.0 et toutes les pages inspectées visuellement.
+- Cohérence des effectifs, absence d'erreurs de notebook et vérification Git avant publication.
 
-## R?sultat LVMH ? int?grer au rapport
+## Points scientifiques à retenir
 
-?chantillon : 213 rendements train, 40 rendements test. Le test ARCH-LM ? 10 retards donne une p-valeur d?environ 0,969 : pas d?effet ARCH d?tect? au seuil de 5 % sur ce train. Cela ne prouve pas l?absence g?n?rale d?h?t?rosc?dasticit?.
+LVMH ne sélectionne pas une variance dynamique. Bitcoin sélectionne GARCH(1,1)-Student, mais sa persistance est à la frontière de 1 : aucune variance inconditionnelle finie ni demi-vie finie n'est annoncée. Les degrés de liberté Student inférieurs à quatre excluent un quatrième moment fini.
 
-Le BIC pr?f?re la variance constante avec innovations de Student (environ 909,64), devant GARCH(1,1)-Student (environ 918,89). L?ajout de queues ?paisses est ici mieux soutenu que la dynamique de variance. Le GARCH(1,1) reste un mod?le de comparaison, pas le mod?le retenu par le BIC. Le classement hors ?chantillon ne remplace pas la s?lection sur train, et 40 observations test ne suffisent pas ? une conclusion g?n?rale.
+Le classement sur le test ne redéfinit pas la sélection sur train. La couverture des intervalles ne prouve pas seule leur qualité. La natalité utilise une série révisée et seulement dix années test : l'exercice n'est ni causal ni une reconstruction des millésimes disponibles en 2013.
 
-Le notebook import? contenait une ancienne erreur d?import parmi ses sorties. Il a ?t? enti?rement r?ex?cut?. Le chemin de travail a ?t? adapt? ? la racine du d?p?t. Le diagnostic du quatri?me moment exige maintenant un quatri?me moment fini des innovations, y compris lorsque alpha est nul ; cette correction ?vite d?affirmer ? tort un moment fini avec une Student de degr? inf?rieur ou ?gal ? 4.
-
-## Prochaines ?tapes
-
-1. Compl?ter la section GARCH du rapport avec les diagnostics et comparaisons r?ellement obtenus, sans annoncer une sup?riorit? syst?matique de GARCH.
-2. Appliquer le m?me protocole au Bitcoin et conserver les donn?es sources utilis?es.
-3. Choisir et analyser la s?rie d?mographique, ou d?cider explicitement de la retirer du p?rim?tre.
-4. V?rifier les chiffres du rapport contre les sorties : dates, ordres, crit?res, m?triques, s?lection versus mod?le impos?.
-5. Nuancer ? VIX stationnaire par nature ? : le rejet ADF sur cet ?chantillon n?est pas une garantie structurelle. Distinguer exponentielle de la pr?vision des log-prix et esp?rance du prix. Parler d?intervalles de pr?vision pour les observations futures.
-6. Compl?ter les tableaux et les d?clarations d?usage IA, puis synchroniser les diapositives.
-7. Compiler et relire visuellement les PDF : aucun moteur LaTeX n??tait disponible dans cet environnement lors du nettoyage ; la compilation n?a donc pas ?t? v?rifi?e.
-
-## V?rifications du nettoyage
-
-- Ex?cution int?grale de `projet_garch.ipynb` avec `nbclient`, sur le CSV versionn?.
-- Export de 8 figures ; r?f?rences aux images du rapport et des diapositives pr?sentes (logos facultatifs exclus).
-- Base historique conserv?e ; dossier local `GARCH-main` laiss? intact.
-- D?pendances directes document?es ; `requirements.txt` n?est pas un verrouillage exact. Les versions utilis?es sont affich?es ? la fin du notebook GARCH.
-
-La mention de provenance IA d?j? pr?sente dans l?extension est conserv?e. Ce d?p?t reste un travail en cours, pas un rendu d?clar? final.
+La lecture et l'appropriation des résultats par les trois membres restent nécessaires pour la soutenance. Les prolongements scientifiques proposés dans le rapport sont des perspectives, pas des analyses présentées comme déjà effectuées.

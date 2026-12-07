@@ -1,0 +1,14 @@
+model,p,d,q,AIC,BIC,converged,warning
+"ARMA(0,0)",0,0,0,226.8476176734756,230.82558576660415,True,
+"ARMA(0,1)",0,0,1,168.38409256583418,174.35104470552702,True,Non-invertible starting MA parameters found. Using zeros as starting parameters.
+"ARMA(0,2)",0,0,2,120.70311187897256,128.65904806522965,True,Non-invertible starting MA parameters found. Using zeros as starting parameters.
+"ARMA(0,3)",0,0,3,95.40830702974856,105.35322726256993,False,Maximum Likelihood optimization failed to converge. Check mle_retvals; Non-invertible starting MA parameters found. Using zeros as starting parameters.
+"ARMA(0,4)",0,0,4,86.29912723584589,98.23303151523153,False,Maximum Likelihood optimization failed to converge. Check mle_retvals; Non-invertible starting MA parameters found. Using zeros as starting parameters.
+"ARMA(0,5)",0,0,5,82.09741744822809,96.02030577417801,True,Non-invertible starting MA parameters found. Using zeros as starting parameters.
+"ARMA(1,0)",1,0,0,58.31927923621074,64.28623137590357,True,
+"ARMA(1,1)",1,0,1,54.22750665322362,62.18344283948072,True,
+"ARMA(1,2)",1,0,2,53.167396796546015,63.11231702936739,True,
+"ARMA(2,0)",2,0,0,52.92337828950823,60.87931447576533,True,
+"ARMA(2,1)",2,0,1,54.92166521518397,64.86658544800534,True,
+"ARMA(2,2)",2,0,2,55.0445603175321,66.97846459691775,True,
+"ARMA(3,0)",3,0,0,54.91965083837778,64.86457107119915,True,

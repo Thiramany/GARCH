@@ -1,0 +1,4 @@
+model,coverage,width
+Variance constante - normale,100.0,8.49227039146685
+Variance constante - Student,100.0,8.61085804887709
+"GARCH(1,1) - Student",100.0,8.174432261161309
