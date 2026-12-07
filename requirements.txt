@@ -1,0 +1,14 @@
+# D?pendances directes ; pas un verrouillage exact de l?environnement.
+numpy
+pandas
+matplotlib
+scipy
+statsmodels
+yfinance
+arch
+ipython
+jupyterlab
+nbconvert
+nbformat
+nbclient
+ipykernel

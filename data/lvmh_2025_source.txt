@@ -1,0 +1,7 @@
+Source : Yahoo Finance, via yfinance.Ticker("MC.PA").history(...).
+Date de récupération : 25 novembre 2026.
+Paramètres : start="2025-01-01", end="2025-12-31" (borne exclusive).
+Ajustement des prix : auto_adjust=True, valeur par défaut de history.
+254 lignes de cours ; 253 rendements log après différenciation.
+Le CSV contient le téléchargement utilisé pour exécuter projet_garch.ipynb.
+Les résultats sont recalculables hors ligne à partir de ce fichier.
