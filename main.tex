@@ -81,7 +81,9 @@
   \node[inner sep=0,anchor=south west] (img) at (0,0) {\includegraphics[width=0.95\linewidth,height=0.62\textheight,keepaspectratio]{#1}};
   \begin{scope}[x={(img.south east)},y={(img.north west)}]
   % High-volatility periods: x-from and x-to as fractions of the image width (0 = left, 1 = right).
-  % Example: \fill[framboise,opacity=0.15] (0.40,0.08) rectangle (0.48,0.97);
+  \foreach \xa/\xb/\lab in {0.111/0.150/1946--47, 0.580/0.628/1963--64, 0.886/0.952/1974--75}{
+    \fill[framboise,opacity=0.12] (\xa,0.05) rectangle (\xb,0.98);
+    \node[above,inner sep=1pt,font=\tiny\bfseries,text=framboise] at ({(\xa+\xb)/2},0.98) {\lab};}
   \end{scope}
   \end{tikzpicture}}
 \newcommand{\garchfig}{\IfFileExists{garch.png}{\garchimg{garch.png}}{\IfFileExists{fig/garch.png}{\garchimg{fig/garch.png}}{%
@@ -201,8 +203,178 @@ $\varepsilon_t\sim WN(0,\sigma^2)$: today's shock, unpredictable, \res{constant 
 \end{center}
 \end{frame}
 
-% ================================================================ 5. Selection
-\begin{frame}{Selection: try several orders, keep the lowest BIC}
+% ================================================================ 7. Only the mean remains
+\begin{frame}{LVMH: only the mean remains}
+\vspace{-0.2em}
+\begin{center}
+\includegraphics[width=0.62\linewidth]{lvmh_forecast_arma.png}\\[-0.1em]
+\figcap{ARMA(0,0) forecast of the LVMH returns, Nov.--Dec.\ 2025, 95\% CI. Data: [5].}\label{fig:lvmhfc}
+\end{center}
+\vspace{-0.6em}
+\[
+X_t \;=\; c \;+\; \underbrace{\cancel{\sum_{i=1}^{p}\phi_iX_{t-i}}}_{p\,=\,0} \;+\; \underbrace{\cancel{\sum_{j=1}^{q}\theta_j\varepsilon_{t-j}}}_{q\,=\,0} \;+\; \varepsilon_t
+\]
+\begin{center}
+{\large $\Downarrow$}\\[0.5em]
+{\Large $\pmb{X_t}\;\pmb{=}\;\tikz[baseline=(mu.base)]\node[draw=framboise,very thick,rounded corners=2pt,inner sep=3pt](mu){$\pmb{\mu}$};\;\pmb{+}\;\pmb{\varepsilon_t}$}\\[0.6em]
+{\footnotesize \res{$\mu$}: mean of the log returns on the train set \ $\cdot$ \ no past terms, $c=\mu$}
+\end{center}
+\end{frame}
+
+% ================================================================ 8. Sugar: volatility clusters
+\begin{frame}{Before choosing a model: sugar during the Trente Glorieuses}
+\vspace{0.4em}
+\begin{center}
+\garchfig\\[0.1em]
+\figcap{Log returns of the sugar price, 1945--1975 (blue: train, orange: test); dashed red lines: large-move thresholds. Data: [13].}
+\end{center}
+\vspace{0.6em}
+\begin{center}
+{\footnotesize ARMA assumes $\varepsilon_t\sim WN(0,\sigma^2)$ with a \res{constant} $\sigma^2$: it cannot reproduce this}
+\end{center}
+\end{frame}
+
+% ================================================================ 9. GARCH 1/4: why
+\begin{frame}{The sign is random, the size is not}
+\vspace{0.2em}
+\begin{center}
+\includegraphics[width=\linewidth]{g_acf_btc.png}\\[-0.1em]
+\figcap{Bitcoin, train 2020--2025 (2,191 days): autocorrelation of returns and of their absolute value. Pink bars lie outside the 95\% band of a series with no memory. Data: [5].}
+\end{center}
+\vspace{0.4em}
+\begin{columns}[T]
+\begin{column}{0.47\textwidth}\centering
+\keyfig{$\boldsymbol{|\hat\rho|\le}$\,0.06}{returns: too weak to predict the sign\\(BIC keeps ARMA(0,0))}
+\end{column}
+\begin{column}{0.47\textwidth}\centering
+\keyfig{19 of 20 lags}{size: big days follow big days\\(ARCH-LM test, $p<10^{-6}$)}
+\end{column}
+\end{columns}
+\vspace{0.6em}
+\begin{center}
+\outlinebox{0.9\linewidth}{\footnotesize ARMA assumes a \res{constant} variance: it cannot use this memory of the size}
+\end{center}
+\end{frame}
+
+% ================================================================ 10. GARCH 2/4: the model
+\begin{frame}{GARCH: today's risk depends on yesterday's}\label{fr:garchmodel}
+\vspace{-0.4em}
+\[
+r_t=\underbrace{\mu}_{\text{mean (ARMA)}}+\ \sigma_t z_t,
+\qquad
+\sigma_t^2=\underbrace{\omega}_{\text{baseline}}
++\underbrace{\alpha\,(r_{t-1}-\mu)^2}_{\text{reaction}}
++\underbrace{\beta\,\sigma_{t-1}^2}_{\text{memory}}
+\]
+{\centering\scriptsize\color{gristexte} $z_t$: unpredictable shock, variance 1 (Student law) \ $\cdot$ \ $\omega>0$, $\alpha,\beta\ge0$ \ $\cdot$ \ fitted on 2020--2025\par}
+{\centering\scriptsize ARCH [1]: reaction only \ $\Rightarrow$ \ GARCH [2] adds the \res{memory} term\par}
+\vspace{0.2em}
+\begin{center}
+\includegraphics[width=\linewidth,height=0.37\textheight,keepaspectratio]{g_btc_sigma.png}\\[-0.1em]
+\figcap{Bitcoin, train: daily returns, GARCH band $\pm2\hat\sigma_t$ and constant band $\pm2\hat\sigma$. Data: [5].}
+\end{center}
+\vspace{0.1em}
+\begin{columns}[T]
+\begin{column}{0.4\textwidth}\centering\keyfig{$\boldsymbol{\hat\alpha=}$\,0.075}{reaction: a big shock widens the band}\end{column}
+\begin{column}{0.4\textwidth}\centering\keyfig{$\boldsymbol{\hat\beta=}$\,0.925}{memory: the band narrows slowly}\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================ 11. GARCH 3/4: unseen data
+\begin{frame}{On unseen data: the right width at the right time}
+\vspace{0.2em}
+\begin{center}
+\includegraphics[width=\linewidth]{g_band_btc.png}\\[-0.1em]
+\figcap{Bitcoin, test Jan.--Oct.\ 2026 (304 days): one-day-ahead 95\% prediction intervals; parameters fixed on 2020--2025. Data: [5].}
+\end{center}
+\vspace{0.4em}
+\begin{columns}[T]
+\begin{column}{0.31\textwidth}\centering\keyfig{95.1\%}{GARCH coverage\\(target 95\%)}\end{column}
+\begin{column}{0.31\textwidth}\centering\keyfig{--21\%}{average width\\(10.0 vs 12.7 points)}\end{column}
+\begin{column}{0.31\textwidth}\centering\keyfig{--36\%}{width on calm days\\(8.2 vs 12.7 points)}\end{column}
+\end{columns}
+\vspace{0.6em}
+\begin{center}
+\outlinebox{0.9\linewidth}{\footnotesize same reliability, \res{narrower} intervals: the constant interval covers 97.7\%, it is wider than needed most of the year}
+\end{center}
+\end{frame}
+
+% ================================================================ 12. GARCH 4/4: limits
+\begin{frame}{Limits of GARCH, and what to try next}
+\vspace{0.8em}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}p{0.47\linewidth}@{\hspace{0.4em}}c@{\hspace{0.4em}}p{0.42\linewidth}@{}}
+\multicolumn{1}{@{}c}{\res{What we observed}} & & \multicolumn{1}{c@{}}{\res{What to try next}}\\[0.2em]
+\hline\noalign{\vspace{0.6em}}
+\small Shocks never fade: $\hat\alpha+\hat\beta=1.00$\newline
+{\scriptsize\color{gristexte} no long-run level; forecasts far ahead drift upwards}
+& \color{framboise}$\Rightarrow$ &
+\small calm and crisis \res{regimes}\newline
+{\scriptsize\color{gristexte} regime-switching GARCH [10]; an ignored break inflates $\alpha+\beta$ [9]}\\[2.2em]
+\small Extreme days remain: $\hat\nu=3.1$\newline
+{\scriptsize\color{gristexte} 12 March 2020 is still a $-13\,\hat\sigma_t$ day}
+& \color{framboise}$\Rightarrow$ &
+\small \res{intraday} data\newline
+{\scriptsize\color{gristexte} realised volatility, HAR model [11]}\\[2.2em]
+\small Not every series needs GARCH\newline
+{\scriptsize\color{gristexte} LVMH: no effect ($p=0.97$); Bitcoin: no asymmetry ($p=0.69$)}
+& \color{framboise}$\Rightarrow$ &
+\small \res{test} before modelling\newline
+{\scriptsize\color{gristexte} EGARCH or GJR only if bad news raise the risk more [12]}
+\end{tabular}
+\end{center}
+\end{frame}
+
+% ================================================================ 18. Conclusion
+\begin{frame}{Conclusion: we forecast the risk, not the direction}
+\vspace{0.6em}
+\begin{columns}[T]
+\begin{column}{0.31\textwidth}\centering
+\redframe{Mean}{0.92\linewidth}{3.1cm}{\footnotesize ARMA(0,0) for both return series\\[0.4em] the past does not predict the \textbf{sign} of the return}
+\end{column}
+\begin{column}{0.31\textwidth}\centering
+\redframe{Variance}{0.92\linewidth}{3.1cm}{\footnotesize \res{Bitcoin}: GARCH(1,1) improves rolling forecasts and intervals\\[0.4em] \res{LVMH}: heavy tails only, constant variance}
+\end{column}
+\begin{column}{0.31\textwidth}\centering
+\redframe{Limits}{0.92\linewidth}{3.1cm}{\footnotesize $\hat\alpha+\hat\beta=1$ for Bitcoin\\[0.2em] short LVMH test (40 days)\\[0.2em] one train/test split}
+\end{column}
+\end{columns}
+\vspace{1.2em}
+\begin{center}
+\outlinebox{0.9\linewidth}{\small GARCH is \res{not automatically useful}: heavy tails, changing variance and mean predictability need separate evidence}\\[1em]
+{\footnotesize\color{gristexte} next steps: regime-switching GARCH, intraday (realised) volatility, several train/test splits}
+\end{center}
+\end{frame}
+
+% ================================================================ 19. References
+\begin{frame}{References}
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l@{\ }p{0.9\linewidth}@{}}
+{[1]} & R.\,F.\ Engle, Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation, \textit{Econometrica} 50(4), 987--1007, 1982.\\
+{[2]} & T.\ Bollerslev, Generalized autoregressive conditional heteroskedasticity, \textit{Journal of Econometrics} 31(3), 307--327, 1986.\\
+{[3]} & R.\,S.\ Tsay, \textit{Analysis of Financial Time Series}, 3rd ed., Wiley, 2010.\\
+{[4]} & C.\ Francq, J.-M.\ Zako\"ian, \textit{GARCH Models}, 2nd ed., Wiley, 2019.\\
+{[5]} & Yahoo Finance, MC.PA, BTC-USD, \^{}VIX, retrieved with yfinance (Nov.--Dec.\ 2026).\\
+{[6]} & United Nations, World Population Prospects 2024, processed by Our World in Data, ``Birth rate''.\\
+{[7]} & S.\ Seabold, J.\ Perktold, Statsmodels: econometric and statistical modeling with Python, \textit{Proc.\ 9th Python in Science Conf.}, 2010.\\
+{[8]} & K.\ Sheppard et al., \textit{arch}: ARCH models in Python, documentation.\\
+{[9]} & C.\,G.\ Lamoureux, W.\,D.\ Lastrapes, Persistence in variance, structural change, and the GARCH model, \textit{J.\ Business \& Economic Statistics} 8(2), 225--234, 1990.\\
+{[10]} & J.\,D.\ Hamilton, R.\ Susmel, Autoregressive conditional heteroskedasticity and changes in regime, \textit{Journal of Econometrics} 64, 307--333, 1994.\\
+{[11]} & F.\ Corsi, A simple approximate long-memory model of realized volatility, \textit{J.\ Financial Econometrics} 7(2), 174--196, 2009.\\
+{[12]} & R.\,F.\ Engle, V.\,K.\ Ng, Measuring and testing the impact of news on volatility, \textit{Journal of Finance} 48(5), 1749--1778, 1993.\\
+{[13]} & U.S.\ Bureau of Labor Statistics, Producer Price Index by Commodity: Sugar and Confectionery (WPU025), retrieved from FRED, Federal Reserve Bank of St.\ Louis.\\
+\end{tabular}
+\vspace{1.2em}
+\begin{center}
+{\footnotesize data, code and figures: \res{github.com/Thiramany/GARCH}}
+\end{center}
+\end{frame}
+
+
+% ================================================================ Appendix A (part I)
+\begin{frame}{Appendix A: selection of the ARMA orders}
 \vspace{0.4em}
 \begin{center}
 \begin{tikzpicture}[node distance=0.5cm,
@@ -218,12 +390,12 @@ $\varepsilon_t\sim WN(0,\sigma^2)$: today's shock, unpredictable, \res{constant 
 {\footnotesize\res{Example: LVMH}}\par\vspace{0.3em}
 \begin{center}
 \includegraphics[width=0.85\linewidth]{lvmh_returns.png}\\[-0.1em]
-\figcap{LVMH daily log returns, 2025 (blue: train, orange: test).}
+\figcap{LVMH daily log returns, 2025 (blue: train, orange: test). Data: [5].}
 \end{center}
 \end{frame}
 
-% ================================================================ 6. LVMH example
-\begin{frame}{LVMH: no significant lag, so ARMA(0,0)}
+% ================================================================ Appendix B (part I)
+\begin{frame}{Appendix B: LVMH, no significant lag, so ARMA(0,0)}
 \begin{columns}[c]
 \begin{column}{0.42\textwidth}\centering
 \includegraphics[width=\linewidth]{lvmh_acf.png}\\[-0.2em]
@@ -238,7 +410,7 @@ $\varepsilon_t\sim WN(0,\sigma^2)$: today's shock, unpredictable, \res{constant 
 \end{column}
 \begin{column}{0.42\textwidth}\centering
 \includegraphics[width=\linewidth]{lvmh_forecast_arma.png}\\[-0.1em]
-\figcap{ARMA(0,0) forecast of the returns, Nov.--Dec.\ 2025, 95\% CI.}
+{\scriptsize\color{gristexte}\textbf{Fig.~\ref{fig:lvmhfc}} (repeated). ARMA(0,0) forecast of the returns, Nov.--Dec.\ 2025, 95\% CI.\par}
 \end{column}
 \end{columns}
 \vspace{1em}
@@ -247,46 +419,22 @@ $\varepsilon_t\sim WN(0,\sigma^2)$: today's shock, unpredictable, \res{constant 
 \end{center}
 \end{frame}
 
-% ================================================================ 7. Only the mean remains
-\begin{frame}{LVMH: only the mean remains}
-\vspace{1.5em}
-\begin{center}
-{\footnotesize one equation for the three models (AR $=$ ARMA($p$,0), \ MA $=$ ARMA(0,$q$))}
-\end{center}
-\vspace{0.6em}
-\[
-\Large
-X_t \;=\; c \;+\; \underbrace{\cancel{\sum_{i=1}^{p}\phi_iX_{t-i}}}_{p\,=\,0} \;+\; \underbrace{\cancel{\sum_{j=1}^{q}\theta_j\varepsilon_{t-j}}}_{q\,=\,0} \;+\; \varepsilon_t
-\]
-\vspace{0.6em}
-\begin{center}
-{\large $\Downarrow$}\\[0.8em]
-{\Large $\pmb{X_t}\;\pmb{=}\;\tikz[baseline=(mu.base)]\node[draw=framboise,very thick,rounded corners=2pt,inner sep=3pt](mu){$\pmb{\mu}$};\;\pmb{+}\;\pmb{\varepsilon_t}$}\\[0.9em]
-{\footnotesize \res{$\mu$}: mean of the log returns on the train set}\\[0.6em]
-{\footnotesize\color{gristexte} with no past terms, $c=\mu$: the past is not used at all}
-\end{center}
-\end{frame}
+% ================================================================ Appendices C to F (proofs, pages of presentation_v2)
+\newcommand{\vtwopage}[2]{\begin{frame}{#1}
+\vspace*{-1.15em}\makebox[\textwidth][c]{\includegraphics[width=\paperwidth,page=#2,trim=0 13 0 22,clip]{appendix_C_F.pdf}}
+\end{frame}}
+\vtwopage{Appendix C: conditional mean and variance (G1)}{1}
+\vtwopage{Appendix D: uncorrelated returns and long-run variance}{2}
+\vtwopage{Appendix E: the squares follow an ARMA(1,1)}{3}
+\vtwopage{Appendix F: $\mathrm{Cov}(X_t^2,X_{t-h}^2)\neq0$}{4}
 
-% ================================================================ 8. Sugar: volatility clusters
-\begin{frame}{Before choosing a model: sugar during the Trente Glorieuses}
-\vspace{0.4em}
-\begin{center}
-\garchfig\\[0.1em]
-\figcap{Daily log returns of the sugar price, 1945--1975.}
-\end{center}
-\vspace{0.6em}
-\begin{center}
-{\footnotesize ARMA assumes $\varepsilon_t\sim WN(0,\sigma^2)$ with a \res{constant} $\sigma^2$: it cannot reproduce this}
-\end{center}
-\end{frame}
-
-% ================================================================ 9. GARCH(p,q)
-\begin{frame}{GARCH($p,q$): a variance that depends on the past}
+% ================================================================ Appendix: GARCH
+\begin{frame}{Appendix G1: GARCH($p,q$), definition and properties}\label{fr:g1}
 \vspace{0.3em}
 \begin{center}
 \renewcommand{\arraystretch}{1}
 \begin{tabular}{@{}p{0.33\linewidth}@{\hspace{0.6em}}c@{\hspace{0.6em}}p{0.58\linewidth}@{}}
-\multicolumn{1}{@{}c}{\footnotesize\res{What we see on sugar}} & & \multicolumn{1}{c@{}}{\footnotesize\res{How we model it}}\\[0.5em]
+\multicolumn{1}{@{}c}{\footnotesize\res{What we see}} & & \multicolumn{1}{c@{}}{\footnotesize\res{How we model it}}\\[0.5em]
 \hline\noalign{\vspace{0.7em}}
 \footnotesize returns are not predictable & \color{framboise}$\Rightarrow$ &
 \small $\mathbb E[X_t\mid\mathcal F_{t-1}]=0,\quad \mathrm{Cov}(X_t,X_{t-h})=0$\\[1.3em]
@@ -300,38 +448,51 @@ X_t \;=\; c \;+\; \underbrace{\cancel{\sum_{i=1}^{p}\phi_iX_{t-i}}}_{p\,=\,0} \;
 \small $\mathbb E[X_t^2]=\dfrac{\omega}{1-\sum_i\alpha_i-\sum_j\beta_j}$ \ if $\sum_i\alpha_i+\sum_j\beta_j<1$
 \end{tabular}
 \end{center}
-\vspace{0.8em}
-\begin{center}
-\outlinebox{0.92\linewidth}{\footnotesize $\omega>0$, $\alpha_i,\beta_j\ge0$ \ $\cdot$ \ $\alpha$: reaction to recent shocks \ $\cdot$ \ $\beta$: persistence of volatility\\[0.2em]
-in practice: \res{ARMA for the mean} $+$ \res{GARCH for the variance}}
-\end{center}
-\end{frame}
-
-% ================================================================ 10. Squared returns
-\begin{frame}{Do returns hide a structure? Look at their squares}
-\begin{columns}[T]
-\begin{column}{0.7\textwidth}\centering
-\includegraphics[width=0.9\linewidth]{g_acf_lvmh.png}\\[-0.1em]
-\figcap{LVMH, train (213 returns): ACF of centred returns and of their squares.}\vspace{0.5em}
-\includegraphics[width=0.9\linewidth]{g_acf_btc.png}\\[-0.1em]
-\figcap{Bitcoin, train (2,191 returns): same ACFs; red lags lie outside the 95\% band.}
-\end{column}
-\begin{column}{0.28\textwidth}\centering
-\vspace{1.2em}
-{\footnotesize ARCH-LM test, 10 lags}\\[0.3em]
-{\scriptsize $H_0$: no ARCH effect}\\[1.2em]
-\keyfig{$p=0.97$}{LVMH: no effect detected}\\[2.2em]
-\keyfig{$p=9\cdot10^{-7}$}{Bitcoin: changing variance}
-\end{column}
-\end{columns}
 \vspace{0.6em}
 \begin{center}
-\outlinebox{0.9\linewidth}{\footnotesize uncorrelated returns can still have \res{correlated squares}: the variance is predictable, not the sign}
+\outlinebox{0.92\linewidth}{\footnotesize $X_t=r_t-\mu$ \ $\cdot$ \ $\omega>0$, $\alpha_i,\beta_j\ge0$ \ $\cdot$ \ ARCH($p$) $=$ GARCH with $\beta=0$ [1] \ $\cdot$ \ GARCH(1,1) $=$ ARCH($\infty$) with weights $\alpha\beta^{k-1}$ [2]\\[0.2em]
+half-life of a shock on the variance: $\ln 0.5/\ln(\alpha+\beta)$ \ (infinite if $\alpha+\beta=1$)}
 \end{center}
 \end{frame}
 
-% ================================================================ 11. Variance selection
-\begin{frame}{Selection: 14 variance models, keep the lowest BIC}
+\begin{frame}{Appendix G2: the three tests}
+\vspace{0.2em}
+\begin{columns}[T]
+\begin{column}{0.32\textwidth}
+\step{ACF band}\\[0.3em]
+{\footnotesize $\hat\rho(h)=\widehat{\mathrm{Corr}}(x_t,x_{t-h})$\\[0.3em]
+no memory $\Rightarrow$ $|\hat\rho(h)|\le1.96/\sqrt n$ for 95\% of the lags}
+\end{column}
+\begin{column}{0.32\textwidth}
+\step{Ljung--Box} [14]\\[0.3em]
+{\footnotesize $H_0$: $\rho(1)=\dots=\rho(m)=0$\\[0.3em]
+$Q=n(n+2)\sum_{k=1}^{m}\frac{\hat\rho(k)^2}{n-k}\sim\chi^2(m)$}
+\end{column}
+\begin{column}{0.32\textwidth}
+\step{ARCH-LM} [1]\\[0.3em]
+{\footnotesize regress $e_t^2$ on $e_{t-1}^2,\dots,e_{t-m}^2$\\[0.3em]
+$H_0$: no ARCH effect\\ $nR^2\sim\chi^2(m)$}
+\end{column}
+\end{columns}
+\vspace{1em}
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\scriptsize
+\begin{tabular}{lccc}
+\toprule
+$p$-values, 10 lags, train & LB residuals & LB squares & ARCH-LM\\
+\midrule
+LVMH, constant mean & 0.95 & 0.96 & 0.97\\
+Bitcoin, constant mean & $6\cdot10^{-4}$ & $2\cdot10^{-7}$ & $9\cdot10^{-7}$\\
+Bitcoin, after GARCH(1,1)--Student & 0.19 & 0.83 & 0.82\\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{0.8em}
+{\footnotesize\color{gristexte} The main slide uses $|r_t|$ rather than $r_t^2$: same information (the size), but $r_t^2$ is dominated by a single day ($-46\%$ on 12 March 2020) [15]. Not rejecting $H_0$ does not prove it.}
+\end{frame}
+
+\begin{frame}{Appendix G3: selection by BIC (14 models)}
 \begin{center}
 \begin{tikzpicture}[node distance=0.45cm,
   e/.style={draw=framboise,rounded corners=2pt,align=center,inner sep=3pt,text width=3cm,minimum height=1cm,font=\scriptsize},
@@ -344,10 +505,10 @@ in practice: \res{ARMA for the mean} $+$ \res{GARCH for the variance}}
 \end{center}
 \vspace{0.2em}
 \begin{center}
-\includegraphics[width=0.95\linewidth]{g_bic.png}\\[-0.1em]
-\figcap{BIC gap to the best model, train set (constant Gaussian and the 7 Student models).}
+\includegraphics[width=\linewidth]{g_bic.png}\\[-0.1em]
+\figcap{BIC gap to the best model, train set. Data: [5].}
 \end{center}
-\vspace{0.3em}
+\vspace{0.2em}
 \begin{columns}[T]
 \begin{column}{0.47\textwidth}\centering
 \outlinebox{0.95\linewidth}{\res{LVMH}: constant variance, Student\\{\footnotesize heavy tails, but no dynamics}}
@@ -358,8 +519,7 @@ in practice: \res{ARMA for the mean} $+$ \res{GARCH for the variance}}
 \end{columns}
 \end{frame}
 
-% ================================================================ 12. Parameters
-\begin{frame}{Reading the fitted GARCH(1,1)--Student}
+\begin{frame}{Appendix G4: the fitted GARCH(1,1)--Student}
 \begin{center}
 $r_t=\mu+e_t,\quad e_t=\sigma_t z_t,\quad \sigma_t^2=\omega+\alpha\,e_{t-1}^2+\beta\,\sigma_{t-1}^2,\quad z_t\sim t_\nu$\\[0.2em]
 {\scriptsize\color{gristexte} $z_t$: Student shock rescaled to variance 1; $\nu$: degrees of freedom (smaller = heavier tails)}
@@ -392,49 +552,24 @@ Bitcoin & $0.083$ & $0.162$ & $0.075$ & $0.925$ & \res{3.12} & \res{1.000}\\
 \end{columns}
 \end{frame}
 
-% ================================================================ 13. BTC volatility
-\begin{frame}{Bitcoin: a volatility that follows the clusters}
-\vspace{0.4em}
+\begin{frame}{Appendix G5: diagnostics of the standardised residuals}
+\vspace{0.3em}
 \begin{center}
-\includegraphics[width=\linewidth]{g_btc_sigma.png}\\[-0.1em]
-\figcap{Bitcoin daily log returns 2020--2025 (train) with the GARCH band $\pm2\hat\sigma_t$ and the constant band $\pm2\hat\sigma$.}
+\includegraphics[width=\linewidth]{g_diag_btc.png}\\[-0.1em]
+\figcap{Bitcoin, train: ACF of squared returns (before) and of squared standardised residuals $\hat z_t=(r_t-\hat\mu)/\hat\sigma_t$ (after); QQ-plot of $\hat z_t$. Data: [5].}
 \end{center}
 \vspace{0.4em}
 \begin{columns}[T]
-\begin{column}{0.31\textwidth}\centering\keyfig{$\hat\alpha=0.075$}{reaction: a big shock widens the band}\end{column}
-\begin{column}{0.31\textwidth}\centering\keyfig{$\hat\beta=0.925$}{memory: the band narrows slowly}\end{column}
-\begin{column}{0.31\textwidth}\centering\keyfig{$\pm2\hat\sigma$}{constant band: too wide in calm, too narrow in crises}\end{column}
+\begin{column}{0.47\textwidth}\centering
+\outlinebox{0.95\linewidth}{\res{dependence absorbed}\\{\footnotesize ARCH-LM after the fit: $p=0.82$}}
+\end{column}
+\begin{column}{0.47\textwidth}\centering
+\outlinebox{0.95\linewidth}{\res{heavy tails remain}\\{\footnotesize Student fits far better than Gaussian; 12 March 2020: $\hat z_t=-13$}}
+\end{column}
 \end{columns}
 \end{frame}
 
-% ================================================================ 14. Diagnostics
-\begin{frame}{Diagnostics: the squares are no longer correlated}
-\vspace{0.3em}
-\begin{center}
-\includegraphics[width=0.95\linewidth]{g_diag_btc.png}\\[-0.1em]
-\figcap{Bitcoin, train: ACF of squared returns (before) and of squared standardised residuals $\hat z_t=(r_t-\hat\mu)/\hat\sigma_t$ (after).}
-\end{center}
-\vspace{0.3em}
-\begin{center}
-\renewcommand{\arraystretch}{1.35}
-\footnotesize
-\begin{tabular}{lccc}
-\toprule
-$p$-values, 10 lags & Ljung--Box on residuals & Ljung--Box on squares & ARCH-LM\\
-\midrule
-before (constant mean) & $6\cdot10^{-4}$ & $2\cdot10^{-7}$ & $9\cdot10^{-7}$\\
-after GARCH(1,1)--Student & \res{0.19} & \res{0.83} & \res{0.82}\\
-\bottomrule
-\end{tabular}
-\end{center}
-\vspace{0.3em}
-\begin{center}
-{\footnotesize GARCH absorbs the dependence of the squares \ $\cdot$ \ no test rejects at 5\% after the fit}
-\end{center}
-\end{frame}
-
-% ================================================================ 15. Fixed vs rolling
-\begin{frame}{Forecasting the variance: fixed origin or rolling}
+\begin{frame}{Appendix G6: forecasting the variance, fixed origin or rolling}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
 \step{Fixed origin} {\footnotesize (whole test from the end of train)}
@@ -450,103 +585,66 @@ after GARCH(1,1)--Student & \res{0.19} & \res{0.83} & \res{0.82}\\
 \end{columns}
 \vspace{0.5em}
 \begin{center}
-\includegraphics[width=0.88\linewidth]{g_btc_fixed_rolling.png}\\[-0.1em]
-\figcap{Bitcoin, test (Jan.--Oct.\ 2026): forecast volatility and absolute centred returns.}
+\includegraphics[width=0.92\linewidth]{g_btc_fixed_rolling.png}\\[-0.1em]
+\figcap{Bitcoin, test (Jan.--Oct.\ 2026): forecast volatility and absolute centred returns. Data: [5].}
 \end{center}
 \end{frame}
 
-% ================================================================ 16. QLIKE
-\begin{frame}{Evaluation on the test set: the QLIKE loss}
-\begin{columns}[c]
-\begin{column}{0.4\textwidth}
-{\footnotesize the true variance is not observed: proxy}
-\[u_t=(r_t-\bar r_{\text{train}})^2\]
-{\footnotesize QLIKE loss (lower is better)}
-\[L=\frac1m\sum_{t\in\text{test}}\Big(\log\hat v_t+\frac{u_t}{\hat v_t}\Big)\]
-{\footnotesize\color{gristexte} penalises a variance that is too low more than one that is too high}
-\end{column}
-\begin{column}{0.58\textwidth}\centering
-\includegraphics[width=\linewidth]{g_qlike_btc.png}\\[-0.1em]
-\figcap{Bitcoin, test QLIKE of the three main models under both protocols.}
-\end{column}
-\end{columns}
-\vspace{0.8em}
-\begin{columns}[T]
-\begin{column}{0.47\textwidth}\centering
-\outlinebox{0.95\linewidth}{\res{Rolling}: GARCH is the best\\{\footnotesize 2.66 vs 2.88 for the constant Gaussian}}
-\end{column}
-\begin{column}{0.47\textwidth}\centering
-\outlinebox{0.95\linewidth}{\res{Fixed origin}: GARCH is the worst\\{\footnotesize 3.56: its variance keeps growing}}
-\end{column}
-\end{columns}
-\end{frame}
-
-% ================================================================ 17. Prediction intervals
-\begin{frame}{Prediction intervals on unseen returns}
-\begin{columns}[T]
-\begin{column}{0.5\textwidth}\centering
-\res{Bitcoin}\\[0.2em]
-\includegraphics[width=\linewidth]{g_pi_btc.png}\\[-0.1em]
-\figcap{Bitcoin, test: returns and rolling 95\% PI; red points fall outside.}
-\end{column}
-\begin{column}{0.5\textwidth}\centering
-\res{LVMH}\\[0.2em]
-\includegraphics[width=\linewidth]{g_pi_lvmh.png}\\[-0.1em]
-\figcap{LVMH, test (40 sessions): returns and 95\% PI of the selected model.}
-\end{column}
-\end{columns}
+\begin{frame}{Appendix G7: is the band right at the right time?}
 \vspace{0.6em}
-\begin{columns}[T]
-\begin{column}{0.24\textwidth}\centering\keyfig{95.1\%}{coverage, GARCH (target 95\%)}\end{column}
-\begin{column}{0.24\textwidth}\centering\keyfig{9.98}{mean width (pts) vs 12.69 constant}\end{column}
-\begin{column}{0.24\textwidth}\centering\keyfig{100\%}{coverage for every LVMH model}\end{column}
-\begin{column}{0.24\textwidth}\centering\keyfig{1.89}{LVMH QLIKE vs 1.83 Gaussian}\end{column}
-\end{columns}
-\vspace{0.6em}
+{\footnotesize Days split into two halves by the GARCH volatility \res{forecast the day before} (no future information). Then, in each half, share of returns inside each 95\% band.}
+\vspace{1em}
 \begin{center}
-{\footnotesize Bitcoin: \res{narrower} intervals with coverage closer to 95\% \ $\cdot$ \ LVMH: intervals too wide, no gain from GARCH}
+\renewcommand{\arraystretch}{1.35}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{train 2020--2025 (2,191 days)} & \multicolumn{2}{c}{test 2026 (304 days)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & calm & turbulent & calm & turbulent\\
+\midrule
+constant band (ARMA) & 98\% & \res{91\%} & 99\% & 97\%\\
+GARCH band & 94\% & 95\% & 95\% & 95\%\\
+\midrule
+mean width, test (points) & & & 12.7 vs \res{8.2} & 12.7 vs \res{11.8}\\
+\bottomrule
+\end{tabular}
 \end{center}
-\end{frame}
-
-% ================================================================ 18. Conclusion
-\begin{frame}{Conclusion: we forecast the risk, not the direction}
-\vspace{0.6em}
+\vspace{1em}
 \begin{columns}[T]
-\begin{column}{0.31\textwidth}\centering
-\redframe{Mean}{0.92\linewidth}{3.1cm}{\footnotesize ARMA(0,0) for both return series\\[0.4em] the past does not predict the \textbf{sign} of the return}
+\begin{column}{0.47\textwidth}\centering
+\outlinebox{0.95\linewidth}{\res{train}: the constant band is too narrow in crises and too wide in calm periods}
 \end{column}
-\begin{column}{0.31\textwidth}\centering
-\redframe{Variance}{0.92\linewidth}{3.1cm}{\footnotesize \res{Bitcoin}: GARCH(1,1) improves rolling forecasts and intervals\\[0.4em] \res{LVMH}: heavy tails only, constant variance}
-\end{column}
-\begin{column}{0.31\textwidth}\centering
-\redframe{Limits}{0.92\linewidth}{3.1cm}{\footnotesize $\hat\alpha+\hat\beta=1$ for Bitcoin\\[0.2em] short LVMH test (40 days)\\[0.2em] one split, noisy proxy}
+\begin{column}{0.47\textwidth}\centering
+\outlinebox{0.95\linewidth}{\res{test}: 2026 is calmer, so the constant band is too wide everywhere; GARCH stays at 95\%}
 \end{column}
 \end{columns}
+\end{frame}
+
+
+\begin{frame}{Appendix G8: do bad news raise the risk more? (Bitcoin)}
+\vspace{0.8em}
+\step{The question.} On stock markets, a fall often raises the risk more than a rise of the same size (\textit{leverage effect}). Our GARCH cannot see it: the shock enters \res{squared}, so its sign is lost.\\[1em]
+\step{The test.} Sign-bias test [12]: does the sign of yesterday's shock help to explain today's squared standardised residual $\hat z_t^2$? \ $H_0$: no.
 \vspace{1.2em}
 \begin{center}
-\outlinebox{0.9\linewidth}{\small GARCH is \res{not automatically useful}: heavy tails, changing variance and mean predictability need separate evidence}\\[1em]
-{\footnotesize\color{gristexte} next steps: several train/test splits, intraday (realised) volatility, asymmetric GARCH (EGARCH, GJR)}
+\keyfig{\textit{p}\,=\,0.69}{sign-bias test on Bitcoin, train 2020--2025: $H_0$ not rejected}
+\end{center}
+\vspace{1em}
+\begin{center}
+\outlinebox{0.9\linewidth}{\footnotesize no asymmetry detected: the symmetric GARCH(1,1) is enough for Bitcoin\\ asymmetric models (EGARCH [16], GJR [17]) would be the choice for a stock index}
 \end{center}
 \end{frame}
 
-% ================================================================ 19. References
-\begin{frame}{References}
+\begin{frame}{References (appendix)}
 \scriptsize
 \renewcommand{\arraystretch}{1.25}
 \begin{tabular}{@{}l@{\ }p{0.9\linewidth}@{}}
-{[1]} & R.\,F.\ Engle, Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation, \textit{Econometrica} 50(4), 987--1007, 1982.\\
-{[2]} & T.\ Bollerslev, Generalized autoregressive conditional heteroskedasticity, \textit{Journal of Econometrics} 31(3), 307--327, 1986.\\
-{[3]} & R.\,S.\ Tsay, \textit{Analysis of Financial Time Series}, 3rd ed., Wiley, 2010.\\
-{[4]} & C.\ Francq, J.-M.\ Zako\"ian, \textit{GARCH Models}, 2nd ed., Wiley, 2019.\\
-{[5]} & Yahoo Finance, MC.PA, BTC-USD, \^{}VIX, retrieved with yfinance (Nov.--Dec.\ 2026).\\
-{[6]} & United Nations, World Population Prospects 2024, processed by Our World in Data, ``Birth rate''.\\
-{[7]} & S.\ Seabold, J.\ Perktold, Statsmodels: econometric and statistical modeling with Python, \textit{Proc.\ 9th Python in Science Conf.}, 2010.\\
-{[8]} & K.\ Sheppard et al., \textit{arch}: ARCH models in Python, documentation.\\
+{[14]} & G.\,M.\ Ljung, G.\,E.\,P.\ Box, On a measure of lack of fit in time series models, \textit{Biometrika} 65(2), 297--303, 1978.\\
+{[15]} & Z.\ Ding, C.\,W.\,J.\ Granger, R.\,F.\ Engle, A long memory property of stock market returns and a new model, \textit{J.\ Empirical Finance} 1(1), 83--106, 1993.\\
+{[16]} & D.\,B.\ Nelson, Conditional heteroskedasticity in asset returns: a new approach, \textit{Econometrica} 59(2), 347--370, 1991.\\
+{[17]} & L.\,R.\ Glosten, R.\ Jagannathan, D.\,E.\ Runkle, On the relation between the expected value and the volatility of the nominal excess return on stocks, \textit{Journal of Finance} 48(5), 1779--1801, 1993.\\
 \end{tabular}
-\vspace{1.2em}
-\begin{center}
-{\footnotesize data, code and figures: \res{github.com/Thiramany/GARCH}}
-\end{center}
 \end{frame}
 
 \end{document}

@@ -1,0 +1,167 @@
+{
+  "n": {
+    "btc_train": 2191,
+    "btc_test": 304,
+    "lvmh_train": 213,
+    "lvmh_test": 40
+  },
+  "btc_acf_lags_out": {
+    "returns": 5,
+    "absolute": 19
+  },
+  "lvmh_acf_lags_out": {
+    "returns": 0,
+    "absolute": 2
+  },
+  "btc_before_lag10": {
+    "LB_returns_p": 0.00061446408691717,
+    "LB_squares_p": 2.456857619159168e-07,
+    "ARCH_LM_p": 8.72749609537497e-07
+  },
+  "lvmh_before_lag10": {
+    "LB_returns_p": 0.9520119916006751,
+    "LB_squares_p": 0.9613536769944946,
+    "ARCH_LM_p": 0.9689364482004892
+  },
+  "btc_selected": "GARCH(1,1) - Student",
+  "lvmh_selected": "Variance constante - Student",
+  "btc_garch11_t": {
+    "mu": 0.08313281853429423,
+    "omega": 0.16193892757355122,
+    "alpha[1]": 0.07455465472635427,
+    "beta[1]": 0.925445345273613,
+    "nu": 3.1183260795319003
+  },
+  "btc_persistence": 0.9999999999999672,
+  "btc_half_life_days": null,
+  "lvmh_garch11_t": {
+    "mu": -0.13028144268478528,
+    "omega": 0.30742438218668766,
+    "alpha[1]": 0.0,
+    "beta[1]": 0.9304292064577759,
+    "nu": 3.7078992209127275
+  },
+  "btc_train_coverage": {
+    "garch11_student": {
+      "calm": 93.97810218978103,
+      "turbulent": 95.06849315068493
+    },
+    "constant_gaussian": {
+      "calm": 97.53649635036497,
+      "turbulent": 90.8675799086758
+    }
+  },
+  "btc_test_coverage": {
+    "garch11_student": {
+      "all": 95.06578947368422,
+      "calm": 94.73684210526315,
+      "turbulent": 95.39473684210526,
+      "width_all": 9.977600864766167,
+      "width_calm": 8.184590412461533,
+      "width_turbulent": 11.7706113170708,
+      "misses_calm": 8,
+      "misses_turbulent": 7
+    },
+    "constant_gaussian": {
+      "all": 97.69736842105263,
+      "calm": 98.68421052631578,
+      "turbulent": 96.71052631578947,
+      "width_all": 12.687009741652329,
+      "width_calm": 12.687009741652329,
+      "width_turbulent": 12.687009741652329,
+      "misses_calm": 2,
+      "misses_turbulent": 5
+    },
+    "constant_student": {
+      "all": 98.02631578947368,
+      "calm": 98.68421052631578,
+      "turbulent": 97.36842105263158,
+      "width_all": 12.970728901603865,
+      "width_calm": 12.970728901603865,
+      "width_turbulent": 12.970728901603865,
+      "misses_calm": 2,
+      "misses_turbulent": 4
+    }
+  },
+  "btc_test_groups": {
+    "calm_days": 152,
+    "turbulent_days": 152,
+    "threshold_sigma": 2.4706736237548945
+  },
+  "btc_bic": {
+    "Variance constante - normale": 11379.855264183028,
+    "Variance constante - Student": 10779.926246042478,
+    "ARCH(1) - normale": 11352.6220585047,
+    "ARCH(1) - Student": 10759.438301658876,
+    "ARCH(2) - normale": 11358.322006951019,
+    "ARCH(2) - Student": 10753.261954795682,
+    "ARCH(5) - normale": 11140.43893270156,
+    "ARCH(5) - Student": 10717.563256210009,
+    "GARCH(1,1) - normale": 11112.857074592319,
+    "GARCH(1,1) - Student": 10625.392377209078,
+    "GARCH(1,2) - normale": 11120.291171334298,
+    "GARCH(1,2) - Student": 10631.763492724382,
+    "GARCH(2,1) - normale": 11120.539095584307,
+    "GARCH(2,1) - Student": 10633.08449063226
+  },
+  "lvmh_bic": {
+    "Variance constante - normale": 944.5238024893781,
+    "Variance constante - Student": 909.636258499403,
+    "ARCH(1) - normale": 949.8850952947549,
+    "ARCH(1) - Student": 914.9975497427561,
+    "ARCH(2) - normale": 955.2463873197167,
+    "ARCH(2) - Student": 920.3588422318036,
+    "ARCH(5) - normale": 961.9089215544016,
+    "ARCH(5) - Student": 930.0444943088538,
+    "GARCH(1,1) - normale": 953.0798281064383,
+    "GARCH(1,1) - Student": 918.8859178578113,
+    "GARCH(1,2) - normale": 958.4411203056111,
+    "GARCH(1,2) - Student": 924.2472099392932,
+    "GARCH(2,1) - normale": 958.0459025538336,
+    "GARCH(2,1) - Student": 923.047298300365
+  },
+  "btc_after_lag10": {
+    "LB r\u00e9sidus (p)": 0.18576531267212684,
+    "LB carr\u00e9s (p)": 0.8265091678224661,
+    "ARCH-LM": 5.947307803381013,
+    "ARCH-LM (p)": 0.8196706059097015
+  },
+  "btc_std_resid_kurtosis": 22.169273362534806,
+  "btc_std_resid_min": {
+    "value": -13.19343163760477,
+    "date": "2020-03-12"
+  },
+  "btc_qlike": {
+    "Variance constante - normale": {
+      "rolling": 2.8756407200055625,
+      "fixed": 2.8756407200055625
+    },
+    "Variance constante - Student": {
+      "rolling": 3.0727442619292504,
+      "fixed": 3.0727442619292504
+    },
+    "GARCH(1,1) - Student": {
+      "rolling": 2.655091754596405,
+      "fixed": 3.5560459575947085
+    }
+  },
+  "lvmh_test_coverage": {
+    "Variance constante - Student": 100.0,
+    "Variance constante - normale": 100.0
+  },
+  "btc_asymmetry": {
+    "sign_bias_joint_F_p": 0.687636754950806,
+    "sign_bias_p": [
+      0.48344506493503003,
+      0.9627513429330703,
+      0.7622277260554718
+    ],
+    "gjr_gamma": 0.00480385571145203,
+    "gjr_gamma_p": 0.8484293565460957,
+    "gjr_bic": 10633.032650870666,
+    "egarch_gamma": -0.002129161625874438,
+    "egarch_gamma_p": 0.8958225270748361,
+    "egarch_bic": 10620.696111446658,
+    "garch11_bic": 10625.392377209078
+  }
+}
