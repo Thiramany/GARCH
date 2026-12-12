@@ -1,0 +1,552 @@
+\documentclass[10pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array}
+\usepackage{cancel}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+
+% Images can be at the project root or in fig/
+\graphicspath{{./}{fig/}}
+
+% ---------- style copied from the HDDL template ----------
+\definecolor{framboise}{HTML}{B0305C}
+\definecolor{bandeau}{HTML}{E1E1E1}
+\definecolor{gristexte}{HTML}{5B6B82}
+\usecolortheme[named=framboise]{structure}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=black}
+\setbeamercolor{alerted text}{fg=framboise}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.4ex,leftskip=0.9em]{bandeau}
+    \usebeamerfont{frametitle}\color{black}\insertframetitle
+  \end{beamercolorbox}}
+\setbeamercolor{bandeau}{bg=bandeau}
+\setbeamertemplate{footline}{%
+  \leavevmode
+  \hbox to \paperwidth{\hfill\scriptsize\insertframenumber\hspace*{1.2em}}\par\vspace{0.9ex}
+  \hbox{\color{framboise}\rule{0.07\paperwidth}{0.5pt}}\vspace{0.6ex}}
+\setbeamersize{text margin left=1.4em,text margin right=1.4em}
+
+% ---------- title page (same template as the course) ----------
+\setbeamertemplate{title page}{%
+  \vspace*{1.2em}
+  {\Large\bfseries Forecasting time series:\\[0.2em]
+   from \textcolor{framboise}{ARMA} to \textcolor{framboise}{GARCH} models\par}
+  \vspace{0.6em}
+  {\small\color{framboise} Saad Benjelloun \quad -- \quad Sami Chaquir \quad -- \quad Mathys Thiramany\par}
+  \vspace{0.2em}
+  {\normalsize December 2026\par}
+  \vspace{0.3em}
+  {\color{framboise}\rule{\linewidth}{0.6pt}\par}
+  \vspace{0.6em}
+  {\footnotesize
+   {\color{framboise}Part I} \ AR, MA and ARMA: modelling the conditional mean\\[0.15em]
+   {\color{framboise}Part II} \ GARCH: modelling the conditional variance\\[0.15em]
+   {\color{framboise}Series} \ LVMH, birth rate in Niger, Bitcoin, sugar\par}
+  \vfill}
+
+% ---------- helpers ----------
+\newcommand{\res}[1]{\textcolor{framboise}{\textbf{#1}}}
+\newcommand{\step}[1]{\textcolor{framboise}{\textbf{#1}}}
+\newcommand{\outlinebox}[2]{\fcolorbox{framboise}{white}{\parbox{#1}{\centering #2}}}
+\newcommand{\todobox}[1]{\fcolorbox{framboise}{framboise!6}{\parbox{0.9\linewidth}{\centering\footnotesize
+  \res{To be completed}\\[0.2em] #1}}}
+\newcommand{\keyfig}[2]{{\Large\res{#1}}\\[-0.1em]{\scriptsize\color{gristexte}#2}}
+
+% red frame of fixed width and height, with a short header above it
+\newcommand{\redframe}[4]{%
+  \parbox[b][2.4em][b]{#2}{\centering\footnotesize\res{#1}}\par\vspace{0.3em}
+  \fcolorbox{framboise}{white}{\parbox[c][#3][c]{#2}{\centering #4}}}
+
+% figure captions: "Fig. n. Description"
+\newcounter{figc}
+\newcommand{\figcap}[1]{\refstepcounter{figc}%
+  {\scriptsize\color{gristexte}\textbf{Fig.~\thefigc.} #1\par}}
+
+% boxes inside equations (slide "Intuition")
+\newcommand{\lvl}[1]{\tikz[baseline=(n.base)]\node[draw=gristexte,dashed,thick,inner sep=2.5pt,rounded corners=1pt](n){$\displaystyle #1$};}
+\newcommand{\dyn}[1]{\tikz[baseline=(n.base)]\node[draw=framboise,fill=framboise!7,thick,inner sep=2.5pt,rounded corners=1pt](n){$\displaystyle #1$};}
+
+% crossed-out terms (slide "LVMH: only the mean remains")
+\renewcommand{\CancelColor}{\color{framboise}}
+
+% sugar figure from garch.ipynb (placeholder if garch.png is missing)
+\newcommand{\garchimg}[1]{%
+  \begin{tikzpicture}
+  \node[inner sep=0,anchor=south west] (img) at (0,0) {\includegraphics[width=0.95\linewidth,height=0.62\textheight,keepaspectratio]{#1}};
+  \begin{scope}[x={(img.south east)},y={(img.north west)}]
+  % High-volatility periods: x-from and x-to as fractions of the image width (0 = left, 1 = right).
+  % Example: \fill[framboise,opacity=0.15] (0.40,0.08) rectangle (0.48,0.97);
+  \end{scope}
+  \end{tikzpicture}}
+\newcommand{\garchfig}{\IfFileExists{garch.png}{\garchimg{garch.png}}{\IfFileExists{fig/garch.png}{\garchimg{fig/garch.png}}{%
+  \fcolorbox{framboise}{framboise!6}{\parbox[c][5.2cm][c]{0.9\linewidth}{\centering\footnotesize
+  \res{garch.png}\\[0.3em] put the figure from garch.ipynb next to the .tex (or in fig/)}}}}}
+
+\begin{document}
+
+% ================================================================ 1. Title
+\begin{frame}
+\titlepage
+\end{frame}
+
+% ================================================================ 2. Context
+\begin{frame}{Context: forecasting the shape of a time series}
+\vspace{0.6em}
+\begin{columns}[T]
+\begin{column}{0.25\textwidth}\centering{\large\res{Context}}\end{column}
+\begin{column}{0.04\textwidth}\end{column}
+\begin{column}{0.38\textwidth}\centering{\large\res{Goal}}\end{column}
+\begin{column}{0.04\textwidth}\end{column}
+\begin{column}{0.25\textwidth}\centering{\large\res{Method}}\end{column}
+\end{columns}
+\vspace{0.6em}
+\begin{columns}[c]
+\begin{column}{0.25\textwidth}
+\centering{\footnotesize\color{gristexte} time series from}\\[0.6em]
+\raggedright\small
+\res{Stocks}\\{\scriptsize\color{gristexte} LVMH}\\[0.6em]
+\res{Cryptocurrencies}\\{\scriptsize\color{gristexte} Bitcoin}\\[0.6em]
+\res{Demographics}\\{\scriptsize\color{gristexte} Birth rate}\\[0.6em]
+\res{Commodities}\\{\scriptsize\color{gristexte} Sugar}
+\end{column}
+\begin{column}{0.04\textwidth}\centering{\Large\color{framboise}$\Rightarrow$}\end{column}
+\begin{column}{0.38\textwidth}
+\centering{\scriptsize\color{gristexte} extend the series beyond the known data}\\[0.2em]
+\begin{tikzpicture}
+\begin{axis}[width=1.05\linewidth,height=4.6cm,axis lines=left,xtick=\empty,ytick=\empty,
+  xmin=0,xmax=36,ymin=96,ymax=142,ylabel={\footnotesize value},xlabel={\footnotesize time},
+  ylabel style={yshift=-0.3em},xlabel style={yshift=0.3em},clip=false]
+\addplot[gray!70!black,thick] coordinates {(1,100)(2,102)(3,101)(4,104)(5,103)(6,106)(7,108)(8,107)(9,110)(10,109)(11,112)(12,115)(13,113)(14,116)(15,118)(16,117)(17,120)(18,119)(19,122)(20,124)(21,123)(22,126)(23,125)(24,128)};
+\addplot[framboise,very thick,dashed] coordinates {(24,128)(26,130.2)(28,132.4)(30,134.6)(32,136.8)(34,139)};
+\draw[dotted] (axis cs:24,96) -- (axis cs:24,142);
+\node[font=\footnotesize,gray!70!black,anchor=north] at (axis cs:14,103.5) {known data};
+\node[font=\footnotesize\bfseries,framboise,anchor=north west] at (axis cs:26.5,127) {forecast?};
+\end{axis}
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.04\textwidth}\centering{\Large\color{framboise}$\Rightarrow$}\end{column}
+\begin{column}{0.25\textwidth}\centering
+{\large\bfseries Which is the best model to choose for predictions?}
+\end{column}
+\end{columns}
+\vspace{1.4em}
+\begin{center}
+{\Large\bfseries Does the past help to \res{forecast the future}?}
+\end{center}
+\vfill
+\begin{center}
+{\tiny\itshape\color{gristexte} Sources: Yahoo Finance, Our World in Data}
+\end{center}
+\end{frame}
+
+% ================================================================ 3. Approach
+\begin{frame}{Approach: from raw data to interpretation}
+\vfill
+\begin{center}
+\begin{tikzpicture}[node distance=0.42cm,
+  e/.style={draw=framboise,rounded corners=2pt,align=center,inner sep=3pt,text width=1.8cm,minimum height=1.25cm,font=\scriptsize},
+  q/.style={draw=framboise,diamond,aspect=1.5,align=center,inner sep=1pt,font=\scriptsize,fill=framboise!6},
+  fl/.style={-{Stealth[length=4pt]},framboise,thick},
+  lab/.style={font=\tiny\bfseries,text=gristexte}]
+% row 1
+\node[e] (a) {\textbf{Raw values}\\[0.2em]{\tiny Yahoo, OWID}};
+\node[q,right=0.4cm of a] (b) {is it\\ a \textbf{price}?};
+\node[e,right=0.5cm of b,text width=2.15cm,fill=framboise!6] (c) {\textbf{Log returns}\\[0.25em]$X_t=100\ln\dfrac{P_t}{P_{t-1}}$};
+\node[e,right=of c] (d) {\textbf{Analysis period}\\[0.2em]{\tiny split train / test}};
+% row 2
+\node[e,below=1.6cm of a] (f) {\textbf{Model fitting}\\[0.2em]{\tiny maximum likelihood on train}};
+\node[e,right=of f] (g) {\textbf{Model selection}\\[0.2em]{\tiny min.\ BIC}};
+\node[e,right=of g] (h) {\textbf{Forecast}\\[0.2em]{\tiny on the test set}};
+\node[e,right=of h] (i) {\textbf{Interpretation}\\[0.2em]{\tiny errors, CI}};
+% arrows
+\draw[fl] (a) -- (b);
+\draw[fl] (b) -- node[lab,above]{yes} (c);
+\draw[fl] (c) -- (d);
+\draw[fl] (b.north) -- ++(0,0.55) -| node[lab,above,pos=0.25]{no: $X_t$ = raw value} (d.north);
+\draw[fl] (d.south) -- ++(0,-0.55) -| (f.north);
+\draw[fl] (f) -- (g); \draw[fl] (g) -- (h); \draw[fl] (h) -- (i);
+\end{tikzpicture}
+\end{center}
+\vfill
+\end{frame}
+
+% ================================================================ 4. Intuition
+\begin{frame}{Intuition: predict the future from the past}
+\vspace{0.8em}
+\[
+\renewcommand{\arraystretch}{3.2}
+\begin{array}{@{}l@{\quad}l@{\qquad}r@{\;}c@{\;}c@{\;+\;}l@{}}
+\text{\footnotesize\parbox{2.15cm}{\raggedright depends on the \textbf{past values} only}} & \Rightarrow\ \res{AR($p$)} &
+X_t & = & \lvl{c} & \dyn{\sum_{i=1}^{p}\phi_iX_{t-i}} + \varepsilon_t\\
+\text{\footnotesize\parbox{2.15cm}{\raggedright depends on the \textbf{past shocks} only}} & \Rightarrow\ \res{MA($q$)} &
+X_t & = & \lvl{\mu} & \dyn{\sum_{j=1}^{q}\theta_j\varepsilon_{t-j}} + \varepsilon_t\\
+\text{\footnotesize\parbox{2.15cm}{\raggedright depends on \textbf{both}}} & \Rightarrow\ \res{ARMA($p,q$)} &
+X_t & = & \lvl{c} & \dyn{\sum_{i=1}^{p}\phi_iX_{t-i}+\sum_{j=1}^{q}\theta_j\varepsilon_{t-j}} + \varepsilon_t
+\end{array}
+\]
+\vspace{1em}
+\begin{center}
+\footnotesize
+\tikz[baseline=-0.6ex]\node[draw=gristexte,dashed,thick,minimum width=0.6cm,minimum height=0.35cm]{}; \ \textbf{level}: constant term, long-run mean
+\qquad
+\tikz[baseline=-0.6ex]\node[draw=framboise,fill=framboise!7,thick,minimum width=0.6cm,minimum height=0.35cm]{}; \ \res{past information}: used to predict
+\\[0.9em]
+$\varepsilon_t\sim WN(0,\sigma^2)$: today's shock, unpredictable, \res{constant variance}
+\end{center}
+\end{frame}
+
+% ================================================================ 5. Selection
+\begin{frame}{Selection: try several orders, keep the lowest BIC}
+\vspace{0.4em}
+\begin{center}
+\begin{tikzpicture}[node distance=0.5cm,
+  e/.style={draw=framboise,rounded corners=2pt,align=center,inner sep=4pt,text width=3cm,minimum height=1.55cm,font=\footnotesize},
+  fl/.style={-{Stealth[length=5pt]},framboise,thick}]
+\node[e] (a) {\textbf{Several $p$ and $q$}\\[0.3em]{\scriptsize AR: $p\in\{0,\dots,3\}$\\ MA: $q\in\{0,\dots,3\}$\\ ARMA: $p,q\in\{0,1,2\}$}};
+\node[e,right=of a] (b) {\textbf{Fit each model}};
+\node[e,right=of b] (c) {\textbf{Keep the min.\ BIC}\\[0.4em]{\scriptsize $\text{BIC}=-2\ln L+k\ln n$}};
+\draw[fl] (a) -- (b); \draw[fl] (b) -- (c);
+\end{tikzpicture}
+\end{center}
+\vspace{0.6em}
+{\footnotesize\res{Example: LVMH}}\par\vspace{0.3em}
+\begin{center}
+\includegraphics[width=0.85\linewidth]{lvmh_returns.png}\\[-0.1em]
+\figcap{LVMH daily log returns, 2025 (blue: train, orange: test).}
+\end{center}
+\end{frame}
+
+% ================================================================ 6. LVMH example
+\begin{frame}{LVMH: no significant lag, so ARMA(0,0)}
+\begin{columns}[c]
+\begin{column}{0.42\textwidth}\centering
+\includegraphics[width=\linewidth]{lvmh_acf.png}\\[-0.2em]
+\figcap{ACF of the train returns, 95\% CI.}\vspace{0.6em}
+\includegraphics[width=\linewidth]{lvmh_pacf.png}\\[-0.2em]
+\figcap{PACF of the train returns, 95\% CI.}
+\end{column}
+\begin{column}{0.15\textwidth}\centering
+{\Huge\color{framboise}$\Rightarrow$}\\[0.5em]
+{\footnotesize\res{ARMA(0,0)}}\\[0.3em]
+{\scriptsize selected: the forecast is a \textbf{constant}}
+\end{column}
+\begin{column}{0.42\textwidth}\centering
+\includegraphics[width=\linewidth]{lvmh_forecast_arma.png}\\[-0.1em]
+\figcap{ARMA(0,0) forecast of the returns, Nov.--Dec.\ 2025, 95\% CI.}
+\end{column}
+\end{columns}
+\vspace{1em}
+\begin{center}
+{\footnotesize all ACF and PACF lags stay inside the 95\% band: the past returns carry no usable information}
+\end{center}
+\end{frame}
+
+% ================================================================ 7. Only the mean remains
+\begin{frame}{LVMH: only the mean remains}
+\vspace{1.5em}
+\begin{center}
+{\footnotesize one equation for the three models (AR $=$ ARMA($p$,0), \ MA $=$ ARMA(0,$q$))}
+\end{center}
+\vspace{0.6em}
+\[
+\Large
+X_t \;=\; c \;+\; \underbrace{\cancel{\sum_{i=1}^{p}\phi_iX_{t-i}}}_{p\,=\,0} \;+\; \underbrace{\cancel{\sum_{j=1}^{q}\theta_j\varepsilon_{t-j}}}_{q\,=\,0} \;+\; \varepsilon_t
+\]
+\vspace{0.6em}
+\begin{center}
+{\large $\Downarrow$}\\[0.8em]
+{\Large $\pmb{X_t}\;\pmb{=}\;\tikz[baseline=(mu.base)]\node[draw=framboise,very thick,rounded corners=2pt,inner sep=3pt](mu){$\pmb{\mu}$};\;\pmb{+}\;\pmb{\varepsilon_t}$}\\[0.9em]
+{\footnotesize \res{$\mu$}: mean of the log returns on the train set}\\[0.6em]
+{\footnotesize\color{gristexte} with no past terms, $c=\mu$: the past is not used at all}
+\end{center}
+\end{frame}
+
+% ================================================================ 8. Sugar: volatility clusters
+\begin{frame}{Before choosing a model: sugar during the Trente Glorieuses}
+\vspace{0.4em}
+\begin{center}
+\garchfig\\[0.1em]
+\figcap{Daily log returns of the sugar price, 1945--1975.}
+\end{center}
+\vspace{0.6em}
+\begin{center}
+{\footnotesize ARMA assumes $\varepsilon_t\sim WN(0,\sigma^2)$ with a \res{constant} $\sigma^2$: it cannot reproduce this}
+\end{center}
+\end{frame}
+
+% ================================================================ 9. GARCH(p,q)
+\begin{frame}{GARCH($p,q$): a variance that depends on the past}
+\vspace{0.3em}
+\begin{center}
+\renewcommand{\arraystretch}{1}
+\begin{tabular}{@{}p{0.33\linewidth}@{\hspace{0.6em}}c@{\hspace{0.6em}}p{0.58\linewidth}@{}}
+\multicolumn{1}{@{}c}{\footnotesize\res{What we see on sugar}} & & \multicolumn{1}{c@{}}{\footnotesize\res{How we model it}}\\[0.5em]
+\hline\noalign{\vspace{0.7em}}
+\footnotesize returns are not predictable & \color{framboise}$\Rightarrow$ &
+\small $\mathbb E[X_t\mid\mathcal F_{t-1}]=0,\quad \mathrm{Cov}(X_t,X_{t-h})=0$\\[1.3em]
+\footnotesize the variance changes over time & \color{framboise}$\Rightarrow$ &
+\small $X_t=\sigma_t\,\varepsilon_t,\ \ \varepsilon_t\ \text{iid}(0,1),\ \ \mathrm{Var}(X_t\mid\mathcal F_{t-1})=\sigma_t^2$\\[1.3em]
+\footnotesize large moves come in clusters & \color{framboise}$\Rightarrow$ &
+\colorbox{framboise!7}{\small $\sigma_t^2=\omega+\displaystyle\sum_{i=1}^{p}\alpha_i X_{t-i}^2+\sum_{j=1}^{q}\beta_j\sigma_{t-j}^2$}\\[1.3em]
+\footnotesize squared returns are correlated & \color{framboise}$\Rightarrow$ &
+\small $\mathrm{Cov}(X_t^2,X_{t-h}^2)\neq0$\\[1.3em]
+\footnotesize volatility returns to a normal level & \color{framboise}$\Rightarrow$ &
+\small $\mathbb E[X_t^2]=\dfrac{\omega}{1-\sum_i\alpha_i-\sum_j\beta_j}$ \ if $\sum_i\alpha_i+\sum_j\beta_j<1$
+\end{tabular}
+\end{center}
+\vspace{0.8em}
+\begin{center}
+\outlinebox{0.92\linewidth}{\footnotesize $\omega>0$, $\alpha_i,\beta_j\ge0$ \ $\cdot$ \ $\alpha$: reaction to recent shocks \ $\cdot$ \ $\beta$: persistence of volatility\\[0.2em]
+in practice: \res{ARMA for the mean} $+$ \res{GARCH for the variance}}
+\end{center}
+\end{frame}
+
+% ================================================================ 10. Squared returns
+\begin{frame}{Do returns hide a structure? Look at their squares}
+\begin{columns}[T]
+\begin{column}{0.7\textwidth}\centering
+\includegraphics[width=0.9\linewidth]{g_acf_lvmh.png}\\[-0.1em]
+\figcap{LVMH, train (213 returns): ACF of centred returns and of their squares.}\vspace{0.5em}
+\includegraphics[width=0.9\linewidth]{g_acf_btc.png}\\[-0.1em]
+\figcap{Bitcoin, train (2,191 returns): same ACFs; red lags lie outside the 95\% band.}
+\end{column}
+\begin{column}{0.28\textwidth}\centering
+\vspace{1.2em}
+{\footnotesize ARCH-LM test, 10 lags}\\[0.3em]
+{\scriptsize $H_0$: no ARCH effect}\\[1.2em]
+\keyfig{$p=0.97$}{LVMH: no effect detected}\\[2.2em]
+\keyfig{$p=9\cdot10^{-7}$}{Bitcoin: changing variance}
+\end{column}
+\end{columns}
+\vspace{0.6em}
+\begin{center}
+\outlinebox{0.9\linewidth}{\footnotesize uncorrelated returns can still have \res{correlated squares}: the variance is predictable, not the sign}
+\end{center}
+\end{frame}
+
+% ================================================================ 11. Variance selection
+\begin{frame}{Selection: 14 variance models, keep the lowest BIC}
+\begin{center}
+\begin{tikzpicture}[node distance=0.45cm,
+  e/.style={draw=framboise,rounded corners=2pt,align=center,inner sep=3pt,text width=3cm,minimum height=1cm,font=\scriptsize},
+  fl/.style={-{Stealth[length=4pt]},framboise,thick}]
+\node[e] (a) {\textbf{7 variance models}\\{\tiny constant, ARCH(1,2,5), GARCH(1,1), (1,2), (2,1)}};
+\node[e,right=of a] (b) {\textbf{$\times$ 2 shock laws}\\{\tiny Gaussian or Student $t$ (heavy tails)}};
+\node[e,right=of b] (c) {\textbf{Fit and keep min.\ BIC}\\{\tiny maximum likelihood, train set}};
+\draw[fl] (a) -- (b); \draw[fl] (b) -- (c);
+\end{tikzpicture}
+\end{center}
+\vspace{0.2em}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{g_bic.png}\\[-0.1em]
+\figcap{BIC gap to the best model, train set (constant Gaussian and the 7 Student models).}
+\end{center}
+\vspace{0.3em}
+\begin{columns}[T]
+\begin{column}{0.47\textwidth}\centering
+\outlinebox{0.95\linewidth}{\res{LVMH}: constant variance, Student\\{\footnotesize heavy tails, but no dynamics}}
+\end{column}
+\begin{column}{0.47\textwidth}\centering
+\outlinebox{0.95\linewidth}{\res{Bitcoin}: GARCH(1,1), Student\\{\footnotesize heavy tails \textbf{and} changing variance}}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================ 12. Parameters
+\begin{frame}{Reading the fitted GARCH(1,1)--Student}
+\begin{center}
+$r_t=\mu+e_t,\quad e_t=\sigma_t z_t,\quad \sigma_t^2=\omega+\alpha\,e_{t-1}^2+\beta\,\sigma_{t-1}^2,\quad z_t\sim t_\nu$\\[0.2em]
+{\scriptsize\color{gristexte} $z_t$: Student shock rescaled to variance 1; $\nu$: degrees of freedom (smaller = heavier tails)}
+\end{center}
+\vspace{0.4em}
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\small
+\begin{tabular}{lcccccc}
+\toprule
+ & $\hat\mu$ & $\hat\omega$ & $\hat\alpha$ & $\hat\beta$ & $\hat\nu$ & $\hat\alpha+\hat\beta$\\
+\midrule
+LVMH & $-0.130$ & $0.307$ & \res{0.000} & $0.930$ & $3.71$ & $0.930$\\
+Bitcoin & $0.083$ & $0.162$ & $0.075$ & $0.925$ & \res{3.12} & \res{1.000}\\
+\bottomrule
+\end{tabular}\\[0.3em]
+{\scriptsize\color{gristexte} returns in \%; LVMH fit kept for comparison only (not selected by BIC)}
+\end{center}
+\vspace{0.6em}
+\begin{columns}[T]
+\begin{column}{0.31\textwidth}\centering
+\outlinebox{0.95\linewidth}{\res{$\hat\alpha=0$}\\[0.2em]{\footnotesize LVMH: the variance ignores new shocks $\Rightarrow$ constant}}
+\end{column}
+\begin{column}{0.31\textwidth}\centering
+\outlinebox{0.95\linewidth}{\res{$\hat\alpha+\hat\beta=1$}\\[0.2em]{\footnotesize Bitcoin: shocks never fade, no finite long-run variance}}
+\end{column}
+\begin{column}{0.31\textwidth}\centering
+\outlinebox{0.95\linewidth}{\res{$\hat\nu\approx3.1<4$}\\[0.2em]{\footnotesize very heavy tails: no finite 4th moment}}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================ 13. BTC volatility
+\begin{frame}{Bitcoin: a volatility that follows the clusters}
+\vspace{0.4em}
+\begin{center}
+\includegraphics[width=\linewidth]{g_btc_sigma.png}\\[-0.1em]
+\figcap{Bitcoin daily log returns 2020--2025 (train) with the GARCH band $\pm2\hat\sigma_t$ and the constant band $\pm2\hat\sigma$.}
+\end{center}
+\vspace{0.4em}
+\begin{columns}[T]
+\begin{column}{0.31\textwidth}\centering\keyfig{$\hat\alpha=0.075$}{reaction: a big shock widens the band}\end{column}
+\begin{column}{0.31\textwidth}\centering\keyfig{$\hat\beta=0.925$}{memory: the band narrows slowly}\end{column}
+\begin{column}{0.31\textwidth}\centering\keyfig{$\pm2\hat\sigma$}{constant band: too wide in calm, too narrow in crises}\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================ 14. Diagnostics
+\begin{frame}{Diagnostics: the squares are no longer correlated}
+\vspace{0.3em}
+\begin{center}
+\includegraphics[width=0.95\linewidth]{g_diag_btc.png}\\[-0.1em]
+\figcap{Bitcoin, train: ACF of squared returns (before) and of squared standardised residuals $\hat z_t=(r_t-\hat\mu)/\hat\sigma_t$ (after).}
+\end{center}
+\vspace{0.3em}
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\footnotesize
+\begin{tabular}{lccc}
+\toprule
+$p$-values, 10 lags & Ljung--Box on residuals & Ljung--Box on squares & ARCH-LM\\
+\midrule
+before (constant mean) & $6\cdot10^{-4}$ & $2\cdot10^{-7}$ & $9\cdot10^{-7}$\\
+after GARCH(1,1)--Student & \res{0.19} & \res{0.83} & \res{0.82}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{0.3em}
+\begin{center}
+{\footnotesize GARCH absorbs the dependence of the squares \ $\cdot$ \ no test rejects at 5\% after the fit}
+\end{center}
+\end{frame}
+
+% ================================================================ 15. Fixed vs rolling
+\begin{frame}{Forecasting the variance: fixed origin or rolling}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\step{Fixed origin} {\footnotesize (whole test from the end of train)}
+\[v_{T,h}=\omega+(\alpha+\beta)\,v_{T,h-1}\]
+{\footnotesize where $v_{T,h}=\mathbb E[\sigma^2_{T+h}\mid\mathcal F_T]$;}\\
+{\footnotesize future shocks replaced by their expectation\\ $\alpha+\beta=1$: $v_{T,h}=v_{T,1}+(h-1)\,\omega$, \res{linear growth}}
+\end{column}
+\begin{column}{0.48\textwidth}
+\step{Rolling one-step} {\footnotesize (parameters fixed)}
+\[\hat\sigma^2_{t+1}=\omega+\alpha\,e_t^2+\beta\,\hat\sigma^2_t\]
+{\footnotesize each observed return updates the next variance: the forecast \res{reacts to new shocks}}
+\end{column}
+\end{columns}
+\vspace{0.5em}
+\begin{center}
+\includegraphics[width=0.88\linewidth]{g_btc_fixed_rolling.png}\\[-0.1em]
+\figcap{Bitcoin, test (Jan.--Oct.\ 2026): forecast volatility and absolute centred returns.}
+\end{center}
+\end{frame}
+
+% ================================================================ 16. QLIKE
+\begin{frame}{Evaluation on the test set: the QLIKE loss}
+\begin{columns}[c]
+\begin{column}{0.4\textwidth}
+{\footnotesize the true variance is not observed: proxy}
+\[u_t=(r_t-\bar r_{\text{train}})^2\]
+{\footnotesize QLIKE loss (lower is better)}
+\[L=\frac1m\sum_{t\in\text{test}}\Big(\log\hat v_t+\frac{u_t}{\hat v_t}\Big)\]
+{\footnotesize\color{gristexte} penalises a variance that is too low more than one that is too high}
+\end{column}
+\begin{column}{0.58\textwidth}\centering
+\includegraphics[width=\linewidth]{g_qlike_btc.png}\\[-0.1em]
+\figcap{Bitcoin, test QLIKE of the three main models under both protocols.}
+\end{column}
+\end{columns}
+\vspace{0.8em}
+\begin{columns}[T]
+\begin{column}{0.47\textwidth}\centering
+\outlinebox{0.95\linewidth}{\res{Rolling}: GARCH is the best\\{\footnotesize 2.66 vs 2.88 for the constant Gaussian}}
+\end{column}
+\begin{column}{0.47\textwidth}\centering
+\outlinebox{0.95\linewidth}{\res{Fixed origin}: GARCH is the worst\\{\footnotesize 3.56: its variance keeps growing}}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================================================================ 17. Prediction intervals
+\begin{frame}{Prediction intervals on unseen returns}
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}\centering
+\res{Bitcoin}\\[0.2em]
+\includegraphics[width=\linewidth]{g_pi_btc.png}\\[-0.1em]
+\figcap{Bitcoin, test: returns and rolling 95\% PI; red points fall outside.}
+\end{column}
+\begin{column}{0.5\textwidth}\centering
+\res{LVMH}\\[0.2em]
+\includegraphics[width=\linewidth]{g_pi_lvmh.png}\\[-0.1em]
+\figcap{LVMH, test (40 sessions): returns and 95\% PI of the selected model.}
+\end{column}
+\end{columns}
+\vspace{0.6em}
+\begin{columns}[T]
+\begin{column}{0.24\textwidth}\centering\keyfig{95.1\%}{coverage, GARCH (target 95\%)}\end{column}
+\begin{column}{0.24\textwidth}\centering\keyfig{9.98}{mean width (pts) vs 12.69 constant}\end{column}
+\begin{column}{0.24\textwidth}\centering\keyfig{100\%}{coverage for every LVMH model}\end{column}
+\begin{column}{0.24\textwidth}\centering\keyfig{1.89}{LVMH QLIKE vs 1.83 Gaussian}\end{column}
+\end{columns}
+\vspace{0.6em}
+\begin{center}
+{\footnotesize Bitcoin: \res{narrower} intervals with coverage closer to 95\% \ $\cdot$ \ LVMH: intervals too wide, no gain from GARCH}
+\end{center}
+\end{frame}
+
+% ================================================================ 18. Conclusion
+\begin{frame}{Conclusion: we forecast the risk, not the direction}
+\vspace{0.6em}
+\begin{columns}[T]
+\begin{column}{0.31\textwidth}\centering
+\redframe{Mean}{0.92\linewidth}{3.1cm}{\footnotesize ARMA(0,0) for both return series\\[0.4em] the past does not predict the \textbf{sign} of the return}
+\end{column}
+\begin{column}{0.31\textwidth}\centering
+\redframe{Variance}{0.92\linewidth}{3.1cm}{\footnotesize \res{Bitcoin}: GARCH(1,1) improves rolling forecasts and intervals\\[0.4em] \res{LVMH}: heavy tails only, constant variance}
+\end{column}
+\begin{column}{0.31\textwidth}\centering
+\redframe{Limits}{0.92\linewidth}{3.1cm}{\footnotesize $\hat\alpha+\hat\beta=1$ for Bitcoin\\[0.2em] short LVMH test (40 days)\\[0.2em] one split, noisy proxy}
+\end{column}
+\end{columns}
+\vspace{1.2em}
+\begin{center}
+\outlinebox{0.9\linewidth}{\small GARCH is \res{not automatically useful}: heavy tails, changing variance and mean predictability need separate evidence}\\[1em]
+{\footnotesize\color{gristexte} next steps: several train/test splits, intraday (realised) volatility, asymmetric GARCH (EGARCH, GJR)}
+\end{center}
+\end{frame}
+
+% ================================================================ 19. References
+\begin{frame}{References}
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l@{\ }p{0.9\linewidth}@{}}
+{[1]} & R.\,F.\ Engle, Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation, \textit{Econometrica} 50(4), 987--1007, 1982.\\
+{[2]} & T.\ Bollerslev, Generalized autoregressive conditional heteroskedasticity, \textit{Journal of Econometrics} 31(3), 307--327, 1986.\\
+{[3]} & R.\,S.\ Tsay, \textit{Analysis of Financial Time Series}, 3rd ed., Wiley, 2010.\\
+{[4]} & C.\ Francq, J.-M.\ Zako\"ian, \textit{GARCH Models}, 2nd ed., Wiley, 2019.\\
+{[5]} & Yahoo Finance, MC.PA, BTC-USD, \^{}VIX, retrieved with yfinance (Nov.--Dec.\ 2026).\\
+{[6]} & United Nations, World Population Prospects 2024, processed by Our World in Data, ``Birth rate''.\\
+{[7]} & S.\ Seabold, J.\ Perktold, Statsmodels: econometric and statistical modeling with Python, \textit{Proc.\ 9th Python in Science Conf.}, 2010.\\
+{[8]} & K.\ Sheppard et al., \textit{arch}: ARCH models in Python, documentation.\\
+\end{tabular}
+\vspace{1.2em}
+\begin{center}
+{\footnotesize data, code and figures: \res{github.com/Thiramany/GARCH}}
+\end{center}
+\end{frame}
+
+\end{document}
